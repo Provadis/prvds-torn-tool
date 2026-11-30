@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn War Watchlist
 // @namespace    torn-war-watchlist
-// @version      2.31.1
+// @version      2.34.0
 // @description  Ranked war watchlist for Torn: players and whole factions, hospital countdown, last-action colors, FF Scouter, chain timer
 // @author       Provadis
 // @homepageURL  https://github.com/Provadis/prvds-torn-tool
@@ -59,6 +59,16 @@
   const getFactions = () => GM_getValue('factions', []);
   const setFactions = (factions) => GM_setValue('factions', factions);
 
+  // Halloween watchlist: player IDs (all of them are on the watchlist too, so they get data).
+  // The watchlist page switches between "Watchlist" and "🎃 Halloween" (GM "hwView").
+  const getHw = () => GM_getValue('hwList', []);
+  const setHw = (ids) => GM_setValue('hwList', ids);
+  const isHwView = () => GM_getValue('hwView', false) === true;
+  // Notes per player: { [player ID]: text }. Kept when a player is removed, so re-adding brings it back.
+  const NOTE_MAX = 300;
+  const getNotes = () => GM_getValue('notes', {});
+  const noteOf = (id) => { const n = getNotes()[id]; return typeof n === 'string' ? n : ''; };
+
   // Persistent settings (for export/import and the backup); caches like hits or the last
   // refresh are not included. One value check per key.
   const isBool = (v) => typeof v === 'boolean';
@@ -70,6 +80,9 @@
     apiKey: (v) => typeof v === 'string',
     list: Array.isArray,
     factions: Array.isArray,
+    hwList: (v) => Array.isArray(v) && v.every(isNum),
+    hwView: isBool,
+    notes: (v) => isObj(v) && Object.values(v).every((n) => typeof n === 'string'),
     refreshS: isNum,
     paused: isBool,
     hitsOn: isBool,
@@ -126,6 +139,22 @@
       addPlayerTitle: 'Spieler mit dieser ID hinzufügen',
       addFaction: '+ Faction',
       addFactionTitle: 'Faction mit dieser ID hinzufügen',
+      addHw: '+ 🎃',
+      addHwTitle: 'Spieler mit dieser ID auf die Watchlist und die Halloween-Watchlist setzen',
+      wlAll: 'Watchlist',
+      wlHw: (n) => `🎃 Halloween (${n})`,
+      hwEmpty: 'Noch niemand auf der Halloween-Watchlist. Auf einem Profil „🎃 + Halloween-Watchlist“ tippen oder oben die ID eingeben und „+ 🎃“.',
+      hwAddProfile: '🎃 + Spieler + Halloween-Watchlist',
+      hwAddOnly: '🎃 + Halloween-Watchlist',
+      hwOnRemove: '🎃 ✓ Halloween-Watchlist – entfernen',
+      hwRemove: 'Von der Halloween-Watchlist entfernen',
+      noteAdd: '📝 Notiz hinzufügen',
+      noteEdit: (n) => `📝 ${n}`,
+      noteBtn: 'Notiz',
+      notePrompt: (name) => `Notiz zu ${name} (leer lassen zum Löschen):`,
+      menuNote: '📝 Notiz',
+      menuHwAdd: '🎃 + Halloween',
+      menuHwRemove: '🎃 ✕ Halloween',
       resize: 'Größe ändern (Doppelklick: zurücksetzen)',
       language: 'Sprache',
       secFeatures: 'Funktionen',
@@ -140,6 +169,11 @@
       menuNoPlayers: 'noch leer',
       menuHonorsLoad: 'öffnen zum Laden',
       menuNoKey: 'API-Key fehlt',
+      htmlTile: 'HTML kopieren',
+      htmlTip: 'HTML der aktuellen Seite in die Zwischenablage kopieren (ohne Scripts, Styles und dieses Panel), z. B. für neue Features',
+      htmlSub: 'aktuelle Seite',
+      htmlCopied: (kb) => `✓ ${kb} KB kopiert`,
+      htmlFailed: '✕ Kopieren fehlgeschlagen',
       medAccess: 'Dem API-Key fehlt der Zugriff auf Medals (neu seit 2.26). Erstelle unter ⚙ → „✨ Custom-Key erstellen“ einen neuen Key und trag ihn ein. Watchlist und Honors laufen solange normal.',
       medTypes: { combat: 'Kampf', commitment: 'Treue', crime: 'Verbrechen', level: 'Level', miscellaneous: 'Sonstiges', networth: 'Vermögen', rank: 'Rang' },
       medAll: 'Alle',
@@ -403,6 +437,22 @@
       addPlayerTitle: 'Add the player with this ID',
       addFaction: '+ Faction',
       addFactionTitle: 'Add the faction with this ID',
+      addHw: '+ 🎃',
+      addHwTitle: 'Add the player with this ID to the watchlist and the Halloween watchlist',
+      wlAll: 'Watchlist',
+      wlHw: (n) => `🎃 Halloween (${n})`,
+      hwEmpty: 'Nobody on the Halloween watchlist yet. Tap "🎃 + Halloween watchlist" on a profile, or enter the ID above and tap "+ 🎃".',
+      hwAddProfile: '🎃 + Add player + Halloween watchlist',
+      hwAddOnly: '🎃 + Halloween watchlist',
+      hwOnRemove: '🎃 ✓ On the Halloween watchlist – remove',
+      hwRemove: 'Remove from the Halloween watchlist',
+      noteAdd: '📝 Add a note',
+      noteEdit: (n) => `📝 ${n}`,
+      noteBtn: 'Note',
+      notePrompt: (name) => `Note for ${name} (leave empty to delete):`,
+      menuNote: '📝 Note',
+      menuHwAdd: '🎃 + Halloween',
+      menuHwRemove: '🎃 ✕ Halloween',
       resize: 'Resize (double-click: reset)',
       language: 'Language',
       secFeatures: 'Features',
@@ -417,6 +467,11 @@
       menuNoPlayers: 'empty so far',
       menuHonorsLoad: 'open to load',
       menuNoKey: 'API key missing',
+      htmlTile: 'Copy HTML',
+      htmlTip: "Copy the current page's HTML to the clipboard (without scripts, styles and this panel), e.g. for new features",
+      htmlSub: 'current page',
+      htmlCopied: (kb) => `✓ ${kb} KB copied`,
+      htmlFailed: '✕ Copy failed',
       medAccess: 'Your API key has no access to medals (new in 2.26). Create a new key under ⚙ → „✨ Create custom key“ and enter it. Watchlist and honors keep working meanwhile.',
       medTypes: { combat: 'Combat', commitment: 'Commitment', crime: 'Crime', level: 'Level', miscellaneous: 'Misc', networth: 'Networth', rank: 'Rank' },
       medAll: 'All',
@@ -769,9 +824,41 @@
     if (key && !isPaused()) refreshOne(id, key).then(render);
   }
 
+  // Player + Halloween watchlist. The player also gets an entry of their own in the single list
+  // (no extra call while a watched faction covers them), so they keep their data if that
+  // faction is removed later.
+  function addToHw(id) {
+    addPlayer(id);
+    const list = getList();
+    if (!list.some((e) => e.id === id)) {
+      list.push({ id, name: null, ts: null, error: null });
+      setList(list);
+    }
+    const hw = getHw();
+    if (!hw.includes(id)) setHw([...hw, id]);
+    render();
+  }
+  function removeFromHw(id) {
+    setHw(getHw().filter((h) => h !== id));
+    render();
+  }
+
+  // Ask for a note (prompt works on PC and iOS); empty = delete
+  function editNote(id, name) {
+    const v = prompt(t('notePrompt', name || id), noteOf(id));
+    if (v === null) return;
+    const text = v.replace(/\s+/g, ' ').trim().slice(0, NOTE_MAX);
+    const notes = { ...getNotes() };
+    if (text) notes[id] = text;
+    else delete notes[id];
+    GM_setValue('notes', notes);
+    render();
+  }
+
   // ✕ on a player: delete from the single list and hide in watched factions.
   function removePlayer(id) {
     setList(getList().filter((e) => e.id !== id));
+    if (getHw().includes(id)) setHw(getHw().filter((h) => h !== id));
     const factions = getFactions();
     let changed = false;
     for (const f of factions) {
@@ -1462,6 +1549,14 @@
     .twl-ff-none { color: #bbb; font-weight: normal; }
     .twl-ff-err { color: #ff8080; }
     .twl-row button.twl-x { padding: 0 5px; background: rgba(0,0,0,.25); border-color: rgba(255,255,255,.3); }
+    .twl-row button.twl-nb { padding: 0 3px; background: transparent; border-color: transparent; font-size: 11px; opacity: .45; }
+    .twl-row button.twl-nb.twl-has, .twl-row button.twl-nb:hover { opacity: 1; }
+    .twl-note { font-size: 10.5px; font-style: italic; opacity: .9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .twl-note::before { content: "📝 "; font-style: normal; }
+    .twl-hwmark { font-size: 10px; margin-right: 3px; }
+    .twl-wl-seg { margin-bottom: 6px; }
+    #twl-panel .twl-wl-seg button { padding: 4px 0; }
+    .twl-profile button.twl-pnote { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
     .twl-green { background: #1f7a35; }
     .twl-orange { background: #c76a00; }
     .twl-red { background: #a3191c; }
@@ -1602,7 +1697,8 @@
       touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
     .twl-list.twl-view-tiles .twl-row:active { filter: brightness(1.15); }
     .twl-view-tiles .twl-who { grid-area: who; font-size: 12.5px; }
-    .twl-view-tiles .twl-who .twl-id, .twl-view-tiles .twl-x { display: none; }
+    .twl-view-tiles .twl-who .twl-id, .twl-view-tiles .twl-x, .twl-view-tiles .twl-nb { display: none; }
+    .twl-view-tiles .twl-note { font-weight: normal; font-size: 10px; }
     .twl-view-tiles .twl-who a { -webkit-touch-callout: none; }
     .twl-view-tiles .twl-who a::after { content: ""; position: absolute; inset: 0; } /* whole tile opens the profile */
     .twl-view-tiles .twl-ff { grid-area: ff; text-shadow: none; }
@@ -1830,6 +1926,7 @@
     .twl-war-btn.twl-on:hover { background: #a3191c; border-color: #ff5a5a; }
     .twl-war-btn svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2; }
   `);
+  style.id = 'twl-style';
   document.head.appendChild(style);
 
   const panel = document.createElement('div');
@@ -1860,14 +1957,20 @@
           <button type="button" class="twl-mtile" data-act="tab" data-v="medals"><span class="twl-ic">🏅</span><span class="twl-lb">Medals</span><span class="twl-sub twl-m-med"></span><span class="twl-mbar twl-m-medbar" style="--c:#facc15"><i></i></span></button>
           <button type="button" class="twl-mtile" data-act="tab" data-v="training"><span class="twl-ic">💪</span><span class="twl-lb">Training</span><span class="twl-sub twl-m-tr"></span><span class="twl-m-trspark"></span></button>
           <button type="button" class="twl-mtile twl-tf-tile" data-act="tf-go" data-i18n-tip="tfTip"><span class="twl-tf-cog" data-i18n-tip="tfCogTip">⚙</span><span class="twl-ic">🔍</span><span class="twl-lb">Target Finder</span><span class="twl-sub twl-m-tf"></span><span class="twl-sub twl-m-tf2"></span></button>
+          <button type="button" class="twl-mtile" data-act="copy-html" data-i18n-tip="htmlTip"><span class="twl-ic">📄</span><span class="twl-lb" data-i18n="htmlTile"></span><span class="twl-sub twl-m-html"></span></button>
           <button type="button" class="twl-mtile" data-act="settings"><span class="twl-ic">⚙</span><span class="twl-lb" data-i18n="settings"></span><span class="twl-sub twl-m-set"></span></button>
         </div>
       </div>
       <div class="twl-main">
         <div class="twl-profile"></div>
+        <div class="twl-seg twl-wl-seg">
+          <button type="button" data-act="wl-view" data-v="all" data-i18n="wlAll"></button>
+          <button type="button" data-act="wl-view" data-v="hw"></button>
+        </div>
         <div class="twl-add">
           <input type="text" inputmode="numeric" placeholder="ID" />
           <button data-act="add-input" data-i18n="addPlayer" data-i18n-title="addPlayerTitle"></button>
+          <button data-act="add-input-hw" data-i18n="addHw" data-i18n-title="addHwTitle"></button>
           <button data-act="add-input-faction" data-i18n="addFaction" data-i18n-title="addFactionTitle"></button>
         </div>
         <div class="twl-list"></div>
@@ -2470,9 +2573,19 @@
       }
     }
     for (const e of list) if (!shown.has(e.id)) shown.set(e.id, e);
-    $('.twl-count').textContent = `(${shown.size})`;
     menuPlayers = { n: shown.size, ok: [...shown.values()].filter((e) => e.status && statusLabel(e.status, now) === 'Okay').length };
     renderMenu();
+    // Halloween view: only the players on the Halloween watchlist
+    const hwIds = new Set(getHw());
+    const hwView = isHwView();
+    const visible = hwView ? [...shown.values()].filter((e) => hwIds.has(e.id)) : [...shown.values()];
+    $('.twl-count').textContent = `(${visible.length})`;
+    const notes = getNotes();
+    for (const b of panel.querySelectorAll('[data-act="wl-view"]')) {
+      const hw = b.dataset.v === 'hw';
+      b.classList.toggle('twl-on', hw === hwView);
+      if (hw) b.textContent = t('wlHw', [...shown.keys()].filter((id) => hwIds.has(id)).length);
+    }
 
     // Buttons for the currently open player or faction profile
     const profileParts = [];
@@ -2481,11 +2594,19 @@
       profileParts.push(shown.has(pid)
         ? `<button data-act="remove" data-id="${pid}">${t('onListRemove')}</button>`
         : `<button data-act="add-profile" data-id="${pid}">${t('addProfile', pid)}</button>`);
+      if (!shown.has(pid)) profileParts.push(`<button data-act="hw-add" data-id="${pid}">${t('hwAddProfile')}</button>`);
+      else if (hwIds.has(pid)) profileParts.push(`<button data-act="hw-remove" data-id="${pid}">${t('hwOnRemove')}</button>`);
+      else profileParts.push(`<button data-act="hw-add" data-id="${pid}">${t('hwAddOnly')}</button>`);
       const fac = knownFactionOf(pid, factions);
       if (fac && fac.id && factions.some((f) => f.id === fac.id)) {
         profileParts.push(`<button disabled>${t('factionOnList', esc(fac.name || fac.id))}</button>`);
       } else if (!fac || fac.id) {
         profileParts.push(`<button data-act="add-player-faction" data-id="${pid}">${t('addPlayerFaction', fac ? esc(fac.name) : '')}</button>`);
+      }
+      if (shown.has(pid)) {
+        const note = notes[pid];
+        profileParts.push(`<button class="twl-pnote" data-act="note" data-id="${pid}" data-name="${esc(shown.get(pid).name || pid)}">`
+          + `${note ? esc(t('noteEdit', note)) : t('noteAdd')}</button>`);
       }
     }
     const fpid = currentFactionPageId();
@@ -2498,7 +2619,7 @@
 
     // List: players not in hospital first (longest inactive on top), then by hospital time
     // left – whoever gets out next is higher up.
-    const rows = [...shown.values()]
+    const rows = visible
       .map((e) => ({ ...e, age: e.ts ? Math.max(0, now - e.ts) : null, hosp: hospitalLeft(e.status, now) }))
       .sort((a, b) => a.hosp - b.hosp || (b.age ?? -1) - (a.age ?? -1));
 
@@ -2506,7 +2627,9 @@
     // Watched factions (★) first, then the rest alphabetically, "No faction"/"Not loaded yet" at the end.
     const groups = new Map();
     for (const f of factions) {
-      groups.set(f.id, { id: f.id, name: f.name || `Faction ${f.id}`, tag: f.tag, watched: f, rows: [] });
+      // Halloween view: no empty faction groups, no faction controls (✕, restore)
+      if (hwView && !rows.some((e) => e.faction && e.faction.id === f.id)) continue;
+      groups.set(f.id, { id: f.id, name: f.name || `Faction ${f.id}`, tag: f.tag, watched: hwView ? null : f, star: true, rows: [] });
     }
     for (const e of rows) {
       const f = e.faction || { id: 'unknown', name: t('notLoaded'), tag: '' };
@@ -2514,21 +2637,29 @@
       if (!groups.has(f.id)) groups.set(f.id, { ...f, name: f.id === 0 ? t('noFaction') : f.name, watched: null, rows: [] });
       groups.get(f.id).rows.push(e);
     }
-    const rank = (g) => (g.watched ? 0 : g.id === 'unknown' ? 3 : g.id === 0 ? 2 : 1);
+    const rank = (g) => (g.star ? 0 : g.id === 'unknown' ? 3 : g.id === 0 ? 2 : 1);
     const sortedGroups = [...groups.values()].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
     const collapsedGroups = GM_getValue('collapsedGroups', {});
 
-    const rowHtml = (e) => `
-      <div class="twl-row" data-id="${e.id}">
+    const rowHtml = (e) => {
+      const note = notes[e.id];
+      const name = esc(e.name || e.id);
+      return `
+      <div class="twl-row" data-id="${e.id}"${hwIds.has(e.id) ? ' data-hw="1"' : ''}>
         <div class="twl-who">
-          <a href="/profiles.php?XID=${e.id}">${esc(e.name || '…')}</a> <span class="twl-id">[${e.id}]</span>
+          ${!hwView && hwIds.has(e.id) ? '<span class="twl-hwmark">🎃</span>' : ''}<a href="/profiles.php?XID=${e.id}">${esc(e.name || '…')}</a> <span class="twl-id">[${e.id}]</span>
           ${e.error ? `<div class="twl-err">${esc(e.error)}</div>` : ''}
+          ${note ? `<div class="twl-note"${IS_TOUCH ? '' : ` title="${esc(note)}"`}>${esc(note)}</div>` : ''}
         </div>
         <span class="twl-age"></span>
         <span class="twl-ff"></span>
         <span class="twl-seen"></span>
-        <button class="twl-x" data-act="remove" data-id="${e.id}" title="${t('remove')}">✕</button>
+        <button class="twl-nb${note ? ' twl-has' : ''}" data-act="note" data-id="${e.id}" data-name="${name}"${IS_TOUCH ? '' : ` title="${t('noteBtn')}"`}>📝</button>
+        ${hwView
+    ? `<button class="twl-x" data-act="hw-remove" data-id="${e.id}" title="${t('hwRemove')}">✕</button>`
+    : `<button class="twl-x" data-act="remove" data-id="${e.id}" title="${t('remove')}">✕</button>`}
       </div>`;
+    };
     // Extra lines of a watched faction: error / no data yet / restore button
     const factionExtras = (f) => {
       const memberIds = new Set(f.members.map((m) => m.id));
@@ -2548,7 +2679,7 @@
           <div class="twl-ghead">
             <button class="twl-gtoggle" data-act="group" data-gid="${g.id}" title="${t('collapse')}">
               <span class="twl-caret">${closed ? '▸' : '▾'}</span>
-              ${g.watched ? `<span class="twl-star" title="${t('watchedFaction')}">★</span>` : ''}
+              ${g.star ? `<span class="twl-star" title="${t('watchedFaction')}">★</span>` : ''}
               <span class="twl-gname">${esc(g.name)}${g.tag ? ` <span class="twl-gtag">[${esc(g.tag)}]</span>` : ''}</span>
               <span class="twl-gcount">${g.rows.length}</span>
               <span class="twl-badges"></span>
@@ -2563,7 +2694,7 @@
     // so clicks are not lost to the redraw every second.
     setHtml($('.twl-list'), sortedGroups.length
       ? sortedGroups.map(groupHtml).join('')
-      : `<div class="twl-empty">${t('emptyList')}</div>`);
+      : `<div class="twl-empty">${t(hwView ? 'hwEmpty' : 'emptyList')}</div>`);
     const ffOn = ffEnabled();
     const ffCache = ffOn ? getFfCache() : {};
     const tilesView = getView() === 'tiles';
@@ -2677,6 +2808,16 @@
       case 'restore': restoreFaction(fid); break;
       case 'add-input': addFromInput(addPlayer); break;
       case 'add-input-faction': addFromInput(addFaction); break;
+      case 'add-input-hw': addFromInput(addToHw); break;
+      case 'hw-add': addToHw(id); break;
+      case 'hw-remove': removeFromHw(id); break;
+      case 'note': editNote(id, btn.dataset.name); break;
+      case 'wl-view':
+        GM_setValue('hwView', btn.dataset.v === 'hw');
+        hidePlayerMenu();
+        render();
+        $('.twl-list').scrollTop = 0;
+        break;
       case 'refresh':
         if (getTab() === 'honors' && $('.twl-spage').hidden) refreshHonors(true);
         else if (getTab() === 'medals' && $('.twl-spage').hidden) refreshMedals(true);
@@ -2771,6 +2912,7 @@
       case 'settings':
         showSettings($('.twl-spage').hidden);
         break;
+      case 'copy-html': copyPageHtml(); break;
       case 'menu':
         setTab('menu');
         break;
@@ -2894,7 +3036,17 @@
         break;
       case 'menu-remove':
         hidePlayerMenu();
-        removePlayer(id);
+        if (isHwView()) removeFromHw(id);
+        else removePlayer(id);
+        break;
+      case 'menu-note':
+        hidePlayerMenu();
+        editNote(id, btn.dataset.name);
+        break;
+      case 'menu-hw':
+        hidePlayerMenu();
+        if (getHw().includes(id)) removeFromHw(id);
+        else addToHw(id);
         break;
     }
   });
@@ -3063,7 +3215,9 @@
     const item = (act, label) => `<button type="button" data-act="${act}" data-id="${id}" data-name="${esc(name)}">${esc(t(label))}</button>`;
     pmenu.innerHTML = `<div class="twl-pm-title">${esc(name)} <span>[${id}]</span></div>`
       + item('menu-attack', 'menuAttack') + item('menu-profile', 'menuProfile')
-      + item('menu-copy', 'menuCopy') + item('menu-remove', 'menuRemove');
+      + item('menu-copy', 'menuCopy') + item('menu-note', 'menuNote')
+      + (isHwView() ? '' : item('menu-hw', getHw().includes(id) ? 'menuHwRemove' : 'menuHwAdd'))
+      + item('menu-remove', isHwView() ? 'menuHwRemove' : 'menuRemove');
     pmenu.hidden = false;
     // Next to the finger, but always fully inside the panel
     const pr = panel.getBoundingClientRect();
@@ -3117,7 +3271,7 @@
     if (Number.isFinite(id) && id > 0) add(id);
     input.value = '';
   }
-  input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') addFromInput(addPlayer); });
+  input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') addFromInput(isHwView() ? addToHw : addPlayer); });
 
   const intervalInput = $('.twl-interval');
   intervalInput.value = getRefreshS();
@@ -3304,7 +3458,8 @@
     if (!d) return ffLoading ? { text: 'FF …', color: '#bbb' } : null; // failed (e.g. key not registered): no badge
     const f = ffInfo(d, Math.floor(Date.now() / 1000));
     if (!f.color) return null; // FF Scouter has no estimate for this player
-    return { text: `FF ${f.text}`, color: f.color };
+    // bs = FF Scouter's battle stats estimate (e.g. "1.2b"), same response, no extra call
+    return { text: `FF ${f.text}`, color: f.color, bs: d.bs ? `BS ${d.bs}` : '' };
   }
 
   function updateChain() {
@@ -3315,15 +3470,17 @@
     const left = chain ? parseClock(chain.time) : null;
     updateBomb(left);
     // Header: the P always stays; while a chain runs a timer badge "⛓ mm:ss" sits next to it,
-    // red and blinking below 1:30. On a profile page the badge shows that player's FF score;
-    // with a running chain both take turns every 2 seconds.
+    // red and blinking below 1:30. On a profile page the badge shows that player's FF score and
+    // FF Scouter's battle stats estimate; chain timer, FF and stats take turns every 2 seconds.
     if (headerMode) {
       const running = show && left != null && left > 0; // chain timer switched off → only the P
       const alert = running && left < CHAIN_ALERT_S;
       const ff = profileFfBadge();
-      const showFf = ff && (!running || Math.floor(Date.now() / BADGE_SWITCH_MS) % 2 === 1);
+      const slots = [...(running ? ['chain'] : []), ...(ff ? ['ff'] : []), ...(ff && ff.bs ? ['bs'] : [])];
+      const slot = slots.length ? slots[Math.floor(Date.now() / BADGE_SWITCH_MS) % slots.length] : '';
+      const showFf = slot === 'ff' || slot === 'bs';
       let label = '';
-      if (showFf) label = ff.text;
+      if (showFf) label = slot === 'bs' ? ff.bs : ff.text;
       else if (running) label = headerTimer.classList.contains('twl-compact') ? chain.time : `⛓ ${chain.time}`;
       if (headerTimer.textContent !== label) headerTimer.textContent = label;
       const color = showFf ? ff.color : '';
@@ -3962,6 +4119,48 @@
     }
   }
 
+  // Plain text into the clipboard, with a textarea fallback (older Safari / no permission)
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); return; }
+    } catch { /* fall through */ }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length); // iOS
+    const ok = document.execCommand('copy');
+    ta.remove();
+    if (!ok) throw new Error('copy failed');
+  }
+
+  // The page as it is right now (Torn renders most of it with JS), for building new features:
+  // without this script's own elements and without script/style contents (big, and scripts can
+  // carry tokens). Only the copy is changed, never the page.
+  function pageHtml() {
+    const root = document.documentElement.cloneNode(true);
+    root.querySelectorAll('#twl-panel, #twl-style, [id^="twl-"], .twl-hbtn, .twl-htimer, .twl-war-actions')
+      .forEach((n) => n.remove());
+    root.querySelectorAll('.twl-war-cell').forEach((n) => n.classList.remove('twl-war-cell'));
+    root.querySelectorAll('script').forEach((n) => { n.textContent = ''; });
+    root.querySelectorAll('style').forEach((n) => { n.textContent = ''; });
+    return `<!-- ${location.href} · ${new Date().toISOString()} -->\n<!doctype html>\n${root.outerHTML}`;
+  }
+  let htmlMsg = '';
+  let htmlMsgTimer = 0;
+  function copyPageHtml() {
+    const html = pageHtml();
+    const show = (msg) => {
+      htmlMsg = msg;
+      renderMenu();
+      clearTimeout(htmlMsgTimer);
+      htmlMsgTimer = setTimeout(() => { htmlMsg = ''; renderMenu(); }, 3000);
+    };
+    copyText(html).then(() => show(t('htmlCopied', Math.max(1, Math.round(html.length / 1024)))), () => show(t('htmlFailed')));
+  }
+
   // Copies "Name [ID]" as a link to the profile (HTML) plus a plain text version for chats
   async function copyPlayer(name, id) {
     const url = `https://www.torn.com/profiles.php?XID=${id}`;
@@ -4025,6 +4224,8 @@
   GM_addValueChangeListener('nyan', (_k, _o, _n, remote) => { if (remote) applyNyan(); });
   GM_addValueChangeListener('list', (_k, _o, _n, remote) => { if (remote) render(); });
   GM_addValueChangeListener('factions', (_k, _o, _n, remote) => { if (remote) render(); });
+  GM_addValueChangeListener('hwList', (_k, _o, _n, remote) => { if (remote) render(); });
+  GM_addValueChangeListener('notes', (_k, _o, _n, remote) => { if (remote) render(); });
   GM_addValueChangeListener('side', (_k, _o, _n, remote) => { if (remote) applyLayout(); });
   GM_addValueChangeListener('collapsed', (_k, _o, _n, remote) => { if (remote && !IS_TOUCH) applyLayout(); });
   GM_addValueChangeListener('size', (_k, _o, _n, remote) => { if (remote) applyLayout(); });
@@ -4700,6 +4901,9 @@
     if (mBar.firstElementChild.style.width !== mW) mBar.firstElementChild.style.width = mW;
     renderTrainTile();
     renderTfTile();
+    const htmlSub = $('.twl-m-html');
+    setText(htmlSub, htmlMsg || t('htmlSub'));
+    htmlSub.classList.toggle('twl-ff-err', htmlMsg === t('htmlFailed'));
     const set = $('.twl-m-set');
     setText(set, getKey() ? (SCRIPT_VERSION ? `v${SCRIPT_VERSION}` : '') : t('menuNoKey'));
     set.classList.toggle('twl-ff-err', !getKey());

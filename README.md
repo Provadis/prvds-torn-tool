@@ -4,7 +4,7 @@
 
 **Keep an eye on your ranked war targets: who is online, who is in hospital, how strong they are and how much time the chain has left – all in one small panel right inside Torn. On the PC and on your iPhone.**
 
-[![Version](https://img.shields.io/badge/version-2.31.1-ff7518?style=for-the-badge)](https://raw.githubusercontent.com/Provadis/prvds-torn-tool/main/torn-war-watchlist.user.js)
+[![Version](https://img.shields.io/badge/version-2.34.0-ff7518?style=for-the-badge)](https://raw.githubusercontent.com/Provadis/prvds-torn-tool/main/torn-war-watchlist.user.js)
 [![Tampermonkey](https://img.shields.io/badge/Tampermonkey-Userscript-00485B?style=for-the-badge&logo=tampermonkey&logoColor=white)](https://www.tampermonkey.net/)
 [![Language](https://img.shields.io/badge/UI-EN%20%7C%20DE-1b1b1f?style=for-the-badge)](#-features)
 [![License](https://img.shields.io/badge/license-MIT-2ea44f?style=for-the-badge)](LICENSE)
@@ -159,7 +159,7 @@ Works with [Tampermonkey for Safari](https://apps.apple.com/app/tampermonkey/id6
 **What's different on the iPhone:**
 - An orange **P** sits right after Torn's ☰ menu. Tap it to open the watchlist right below the header, in full screen height. Tap again to close it. Every new page starts with it closed.
 - While a chain runs, a **timer badge** sits next to the P (e.g. **⛓ 03:45**) and blinks red below 1:30. Torn's mobile chain bar has no timer, so it comes from the Torn API, every 6 s and only while a chain runs.
-- On a **profile page** the badge shows that player's **FF score** in its color. During a chain it takes turns with the timer every 2 s.
+- On a **profile page** the badge shows that player's **FF score** in its color and FF Scouter's **battle stats estimate** (`BS 1.2b`), taking turns every 2 s. During a chain the timer joins the rotation.
 - **Tile view** (⚙ → View): tap a tile = profile, long press = attack, profile, copy, remove.
 - Bigger touch targets everywhere; the war list buttons are always visible. If the header layout isn't recognized, a floating **P** square takes over.
 
@@ -193,6 +193,8 @@ The overview is [above](#-features); here is how each part works.
 - **Cheap on calls:** a faction costs **one single API call** (`/v2/faction/{id}/members`), no matter how many members it has.
 - **Hiding:** hide single faction members with ✕, bring them all back with ↺.
 - **Groups:** players are grouped by faction, and each group can be collapsed. The colored counters in the group header show who has been away how long, even when the group is collapsed.
+- **📝 Notes:** give any watched player a short note (📝 in their row, „📝 Add a note“ on their profile, or 📝 Note in the tile menu). It shows below the name; leave it empty to delete it. Notes stay when you remove a player, so re-adding brings them back, and they are part of export/import.
+- **🎃 Halloween watchlist:** a second list on the same page – switch between *Watchlist* and *🎃 Halloween* above the ID field. Add players with „🎃 + Add player + Halloween watchlist“ on their profile, the **+ 🎃** button next to the ID field, or 🎃 + Halloween in the tile menu. Halloween players are on the normal watchlist too (marked 🎃), so they cost no extra calls; ✕ in the Halloween view only takes them off the Halloween list.
 
 </details>
 
@@ -272,7 +274,7 @@ Everything is saved and shared across all Torn tabs.
 <details>
 <summary><b>⚙ Settings & language</b></summary>
 
-The panel has a **start menu** with big tiles: 🎃 Watchlist, 🎖 Honors, 🏅 Medals, 💪 Training and ⚙ Settings. Each tile shows its key number, e.g. players and how many are okay, or honors earned. **‹ Menu** in the header leads back from every page. Chain timer and today's hits stay on top of every page. Under *Start page* you choose whether the panel opens on the **last opened page** (default) or on the **menu**. The tiles keep their size: a wider panel fits more per row.
+The panel has a **start menu** with big tiles: 🎃 Watchlist, 🎖 Honors, 🏅 Medals, 💪 Training, 🔍 Target Finder, 📄 Copy HTML and ⚙ Settings. **📄 Copy HTML** puts the current page's HTML into the clipboard (without scripts, styles and the panel), so you can share it when asking for a new feature. Each tile shows its key number, e.g. players and how many are okay, or honors earned. **‹ Menu** in the header leads back from every page. Chain timer and today's hits stay on top of every page. Under *Start page* you choose whether the panel opens on the **last opened page** (default) or on the **menu**. The tiles keep their size: a wider panel fits more per row.
 
 **UI scale** (settings): a slider from 80 % to 150 % makes text, buttons and tiles bigger or smaller together. 100 % is the original size, **Default** (or a double-click on the slider) goes back to it. It's for the PC only: on iPhone/iPad the size is fixed and the menu always shows 3 tiles per row. A size you dragged the panel to stays as it is; only tiles and text scale.
 
@@ -386,6 +388,8 @@ More ways the script saves calls:
 | `2.10?` | FF estimate older than 14 days |
 | `–` / `…` | no FF data / loading |
 | ★ | faction is on the watchlist |
+| 🎃 before a name | player is on the Halloween watchlist |
+| 📝 | player note (dim = no note yet) |
 | ⛓ blinking red | chain timer below 1:30 |
 | ✕ / ↺ | remove or hide / restore |
 
@@ -500,6 +504,9 @@ The script restores its browser backup automatically. If something is still miss
 
 | Version | What's new |
 |---|---|
+| **2.34.0** | 📄 **Copy HTML** tile in the start menu: copies the current page's HTML to the clipboard (without scripts, styles and the panel), handy when building new features. No requests |
+| **2.33.0** | iPhone/iPad: on a profile the header badge now also shows FF Scouter's **battle stats estimate** (`BS 1.2b`), taking turns with the FF score and the chain timer every 2 s – from the same FF Scouter response, no extra requests |
+| **2.32.0** | 📝 Notes for watched players (row, profile, tile menu) and a 🎃 **Halloween watchlist**: switch above the ID field; add a player to the watchlist, to the watchlist + Halloween watchlist, or add their faction |
 | **2.31.1** | Training with TornStats: if TornStats' stats update fails, the status line now shows TornStats' message instead of hiding it |
 | **2.31.0** | Training: optional **TornStats** source – with a TornStats key (⚙ → 📈 TornStats key) the page shows TornStats' battle stats history (~3 months) instead of the Torn API; without a key nothing changes |
 | **2.30.1** | Attack links (target finder and the tile menu) use Torn's new attack page `page.php?sid=attack`; the old `loader.php` link only showed an error |
@@ -574,7 +581,8 @@ The script restores its browser backup automatically. If something is still miss
 - **FF-Scouter-Werte.**
 - **Chain-Timer:** große Anzeige mit rotem Alarm (optional mit Bomben-Sound) unter 1:30.
 - **Zähler für die heutigen Hits.**
-- **Startmenü mit Kacheln:** Watchlist, Honors, Medals, Training, Target Finder und Einstellungen auf einen Blick, „‹ Menü“ führt zurück. Am PC stellst du die Größe der ganzen Oberfläche in den Einstellungen ein (80–150 %), auf dem iPhone sind es immer 3 Kacheln pro Reihe.
+- **Notizen und Halloween-Watchlist:** zu jedem Spieler auf der Watchlist eine kurze Notiz (📝), dazu eine eigene 🎃 Halloween-Watchlist zum Umschalten über dem ID-Feld. Auf dem Profil: Spieler auf die Watchlist, Spieler + Halloween-Watchlist oder seine Faction.
+- **Startmenü mit Kacheln:** Watchlist, Honors, Medals, Training, Target Finder, HTML kopieren (HTML der aktuellen Seite in die Zwischenablage) und Einstellungen auf einen Blick, „‹ Menü“ führt zurück. Am PC stellst du die Größe der ganzen Oberfläche in den Einstellungen ein (80–150 %), auf dem iPhone sind es immer 3 Kacheln pro Reihe.
 - **Honor-Tracker:** fehlende Honors nach Schwierigkeit, mit Anleitung (englisch), Kategorien und Fortschritt.
 - **Medal-Tracker:** fehlende Medals nach Typ, mit Fortschritt (Level, Rang, Angriffe, Crimes, Tage in der Faction …). Wer schon einen eigenen Key hat, erstellt ihn einmal neu (✨ Eigenen Key erstellen), damit er `medals` lesen darf.
 - **Target Finder:** Kachel im Startmenü, ein Tipp öffnet ein passendes Ziel (Attack-Seite oder Profil). Quelle FFScouter oder deine Watchlist, Filter für Fair Fight, Level, inaktiv und factionless in einem eigenen Abschnitt der Einstellungen.
