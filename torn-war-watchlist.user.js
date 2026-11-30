@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn War Watchlist
 // @namespace    torn-war-watchlist
-// @version      2.33.0
+// @version      2.34.0
 // @description  Ranked war watchlist for Torn: players and whole factions, hospital countdown, last-action colors, FF Scouter, chain timer
 // @author       Provadis
 // @homepageURL  https://github.com/Provadis/prvds-torn-tool
@@ -169,6 +169,11 @@
       menuNoPlayers: 'noch leer',
       menuHonorsLoad: 'öffnen zum Laden',
       menuNoKey: 'API-Key fehlt',
+      htmlTile: 'HTML kopieren',
+      htmlTip: 'HTML der aktuellen Seite in die Zwischenablage kopieren (ohne Scripts, Styles und dieses Panel), z. B. für neue Features',
+      htmlSub: 'aktuelle Seite',
+      htmlCopied: (kb) => `✓ ${kb} KB kopiert`,
+      htmlFailed: '✕ Kopieren fehlgeschlagen',
       medAccess: 'Dem API-Key fehlt der Zugriff auf Medals (neu seit 2.26). Erstelle unter ⚙ → „✨ Custom-Key erstellen“ einen neuen Key und trag ihn ein. Watchlist und Honors laufen solange normal.',
       medTypes: { combat: 'Kampf', commitment: 'Treue', crime: 'Verbrechen', level: 'Level', miscellaneous: 'Sonstiges', networth: 'Vermögen', rank: 'Rang' },
       medAll: 'Alle',
@@ -462,6 +467,11 @@
       menuNoPlayers: 'empty so far',
       menuHonorsLoad: 'open to load',
       menuNoKey: 'API key missing',
+      htmlTile: 'Copy HTML',
+      htmlTip: "Copy the current page's HTML to the clipboard (without scripts, styles and this panel), e.g. for new features",
+      htmlSub: 'current page',
+      htmlCopied: (kb) => `✓ ${kb} KB copied`,
+      htmlFailed: '✕ Copy failed',
       medAccess: 'Your API key has no access to medals (new in 2.26). Create a new key under ⚙ → „✨ Create custom key“ and enter it. Watchlist and honors keep working meanwhile.',
       medTypes: { combat: 'Combat', commitment: 'Commitment', crime: 'Crime', level: 'Level', miscellaneous: 'Misc', networth: 'Networth', rank: 'Rank' },
       medAll: 'All',
@@ -1916,6 +1926,7 @@
     .twl-war-btn.twl-on:hover { background: #a3191c; border-color: #ff5a5a; }
     .twl-war-btn svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2; }
   `);
+  style.id = 'twl-style';
   document.head.appendChild(style);
 
   const panel = document.createElement('div');
@@ -1946,6 +1957,7 @@
           <button type="button" class="twl-mtile" data-act="tab" data-v="medals"><span class="twl-ic">🏅</span><span class="twl-lb">Medals</span><span class="twl-sub twl-m-med"></span><span class="twl-mbar twl-m-medbar" style="--c:#facc15"><i></i></span></button>
           <button type="button" class="twl-mtile" data-act="tab" data-v="training"><span class="twl-ic">💪</span><span class="twl-lb">Training</span><span class="twl-sub twl-m-tr"></span><span class="twl-m-trspark"></span></button>
           <button type="button" class="twl-mtile twl-tf-tile" data-act="tf-go" data-i18n-tip="tfTip"><span class="twl-tf-cog" data-i18n-tip="tfCogTip">⚙</span><span class="twl-ic">🔍</span><span class="twl-lb">Target Finder</span><span class="twl-sub twl-m-tf"></span><span class="twl-sub twl-m-tf2"></span></button>
+          <button type="button" class="twl-mtile" data-act="copy-html" data-i18n-tip="htmlTip"><span class="twl-ic">📄</span><span class="twl-lb" data-i18n="htmlTile"></span><span class="twl-sub twl-m-html"></span></button>
           <button type="button" class="twl-mtile" data-act="settings"><span class="twl-ic">⚙</span><span class="twl-lb" data-i18n="settings"></span><span class="twl-sub twl-m-set"></span></button>
         </div>
       </div>
@@ -2900,6 +2912,7 @@
       case 'settings':
         showSettings($('.twl-spage').hidden);
         break;
+      case 'copy-html': copyPageHtml(); break;
       case 'menu':
         setTab('menu');
         break;
@@ -4106,6 +4119,48 @@
     }
   }
 
+  // Plain text into the clipboard, with a textarea fallback (older Safari / no permission)
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); return; }
+    } catch { /* fall through */ }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length); // iOS
+    const ok = document.execCommand('copy');
+    ta.remove();
+    if (!ok) throw new Error('copy failed');
+  }
+
+  // The page as it is right now (Torn renders most of it with JS), for building new features:
+  // without this script's own elements and without script/style contents (big, and scripts can
+  // carry tokens). Only the copy is changed, never the page.
+  function pageHtml() {
+    const root = document.documentElement.cloneNode(true);
+    root.querySelectorAll('#twl-panel, #twl-style, [id^="twl-"], .twl-hbtn, .twl-htimer, .twl-war-actions')
+      .forEach((n) => n.remove());
+    root.querySelectorAll('.twl-war-cell').forEach((n) => n.classList.remove('twl-war-cell'));
+    root.querySelectorAll('script').forEach((n) => { n.textContent = ''; });
+    root.querySelectorAll('style').forEach((n) => { n.textContent = ''; });
+    return `<!-- ${location.href} · ${new Date().toISOString()} -->\n<!doctype html>\n${root.outerHTML}`;
+  }
+  let htmlMsg = '';
+  let htmlMsgTimer = 0;
+  function copyPageHtml() {
+    const html = pageHtml();
+    const show = (msg) => {
+      htmlMsg = msg;
+      renderMenu();
+      clearTimeout(htmlMsgTimer);
+      htmlMsgTimer = setTimeout(() => { htmlMsg = ''; renderMenu(); }, 3000);
+    };
+    copyText(html).then(() => show(t('htmlCopied', Math.max(1, Math.round(html.length / 1024)))), () => show(t('htmlFailed')));
+  }
+
   // Copies "Name [ID]" as a link to the profile (HTML) plus a plain text version for chats
   async function copyPlayer(name, id) {
     const url = `https://www.torn.com/profiles.php?XID=${id}`;
@@ -4846,6 +4901,9 @@
     if (mBar.firstElementChild.style.width !== mW) mBar.firstElementChild.style.width = mW;
     renderTrainTile();
     renderTfTile();
+    const htmlSub = $('.twl-m-html');
+    setText(htmlSub, htmlMsg || t('htmlSub'));
+    htmlSub.classList.toggle('twl-ff-err', htmlMsg === t('htmlFailed'));
     const set = $('.twl-m-set');
     setText(set, getKey() ? (SCRIPT_VERSION ? `v${SCRIPT_VERSION}` : '') : t('menuNoKey'));
     set.classList.toggle('twl-ff-err', !getKey());

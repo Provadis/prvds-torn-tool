@@ -4,7 +4,7 @@
 
 **Keep an eye on your ranked war targets: who is online, who is in hospital, how strong they are and how much time the chain has left – all in one small panel right inside Torn. On the PC and on your iPhone.**
 
-[![Version](https://img.shields.io/badge/version-2.33.0-ff7518?style=for-the-badge)](https://raw.githubusercontent.com/Provadis/prvds-torn-tool/main/torn-war-watchlist.user.js)
+[![Version](https://img.shields.io/badge/version-2.34.0-ff7518?style=for-the-badge)](https://raw.githubusercontent.com/Provadis/prvds-torn-tool/main/torn-war-watchlist.user.js)
 [![Tampermonkey](https://img.shields.io/badge/Tampermonkey-Userscript-00485B?style=for-the-badge&logo=tampermonkey&logoColor=white)](https://www.tampermonkey.net/)
 [![Language](https://img.shields.io/badge/UI-EN%20%7C%20DE-1b1b1f?style=for-the-badge)](#-features)
 [![License](https://img.shields.io/badge/license-MIT-2ea44f?style=for-the-badge)](LICENSE)
@@ -274,7 +274,7 @@ Everything is saved and shared across all Torn tabs.
 <details>
 <summary><b>⚙ Settings & language</b></summary>
 
-The panel has a **start menu** with big tiles: 🎃 Watchlist, 🎖 Honors, 🏅 Medals, 💪 Training and ⚙ Settings. Each tile shows its key number, e.g. players and how many are okay, or honors earned. **‹ Menu** in the header leads back from every page. Chain timer and today's hits stay on top of every page. Under *Start page* you choose whether the panel opens on the **last opened page** (default) or on the **menu**. The tiles keep their size: a wider panel fits more per row.
+The panel has a **start menu** with big tiles: 🎃 Watchlist, 🎖 Honors, 🏅 Medals, 💪 Training, 🔍 Target Finder, 📄 Copy HTML and ⚙ Settings. **📄 Copy HTML** puts the current page's HTML into the clipboard (without scripts, styles and the panel), so you can share it when asking for a new feature. Each tile shows its key number, e.g. players and how many are okay, or honors earned. **‹ Menu** in the header leads back from every page. Chain timer and today's hits stay on top of every page. Under *Start page* you choose whether the panel opens on the **last opened page** (default) or on the **menu**. The tiles keep their size: a wider panel fits more per row.
 
 **UI scale** (settings): a slider from 80 % to 150 % makes text, buttons and tiles bigger or smaller together. 100 % is the original size, **Default** (or a double-click on the slider) goes back to it. It's for the PC only: on iPhone/iPad the size is fixed and the menu always shows 3 tiles per row. A size you dragged the panel to stays as it is; only tiles and text scale.
 
@@ -504,6 +504,7 @@ The script restores its browser backup automatically. If something is still miss
 
 | Version | What's new |
 |---|---|
+| **2.34.0** | 📄 **Copy HTML** tile in the start menu: copies the current page's HTML to the clipboard (without scripts, styles and the panel), handy when building new features. No requests |
 | **2.33.0** | iPhone/iPad: on a profile the header badge now also shows FF Scouter's **battle stats estimate** (`BS 1.2b`), taking turns with the FF score and the chain timer every 2 s – from the same FF Scouter response, no extra requests |
 | **2.32.0** | 📝 Notes for watched players (row, profile, tile menu) and a 🎃 **Halloween watchlist**: switch above the ID field; add a player to the watchlist, to the watchlist + Halloween watchlist, or add their faction |
 | **2.31.1** | Training with TornStats: if TornStats' stats update fails, the status line now shows TornStats' message instead of hiding it |
@@ -581,7 +582,7 @@ The script restores its browser backup automatically. If something is still miss
 - **Chain-Timer:** große Anzeige mit rotem Alarm (optional mit Bomben-Sound) unter 1:30.
 - **Zähler für die heutigen Hits.**
 - **Notizen und Halloween-Watchlist:** zu jedem Spieler auf der Watchlist eine kurze Notiz (📝), dazu eine eigene 🎃 Halloween-Watchlist zum Umschalten über dem ID-Feld. Auf dem Profil: Spieler auf die Watchlist, Spieler + Halloween-Watchlist oder seine Faction.
-- **Startmenü mit Kacheln:** Watchlist, Honors, Medals, Training, Target Finder und Einstellungen auf einen Blick, „‹ Menü“ führt zurück. Am PC stellst du die Größe der ganzen Oberfläche in den Einstellungen ein (80–150 %), auf dem iPhone sind es immer 3 Kacheln pro Reihe.
+- **Startmenü mit Kacheln:** Watchlist, Honors, Medals, Training, Target Finder, HTML kopieren (HTML der aktuellen Seite in die Zwischenablage) und Einstellungen auf einen Blick, „‹ Menü“ führt zurück. Am PC stellst du die Größe der ganzen Oberfläche in den Einstellungen ein (80–150 %), auf dem iPhone sind es immer 3 Kacheln pro Reihe.
 - **Honor-Tracker:** fehlende Honors nach Schwierigkeit, mit Anleitung (englisch), Kategorien und Fortschritt.
 - **Medal-Tracker:** fehlende Medals nach Typ, mit Fortschritt (Level, Rang, Angriffe, Crimes, Tage in der Faction …). Wer schon einen eigenen Key hat, erstellt ihn einmal neu (✨ Eigenen Key erstellen), damit er `medals` lesen darf.
 - **Target Finder:** Kachel im Startmenü, ein Tipp öffnet ein passendes Ziel (Attack-Seite oder Profil). Quelle FFScouter oder deine Watchlist, Filter für Fair Fight, Level, inaktiv und factionless in einem eigenen Abschnitt der Einstellungen.
