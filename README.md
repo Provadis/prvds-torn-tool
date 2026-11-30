@@ -4,7 +4,7 @@
 
 **Keep an eye on your ranked war targets: who is online, who is in hospital, how strong they are and how much time the chain has left – all in one small panel right inside Torn. On the PC and on your iPhone.**
 
-[![Version](https://img.shields.io/badge/version-2.32.0-ff7518?style=for-the-badge)](https://raw.githubusercontent.com/Provadis/prvds-torn-tool/main/torn-war-watchlist.user.js)
+[![Version](https://img.shields.io/badge/version-2.33.0-ff7518?style=for-the-badge)](https://raw.githubusercontent.com/Provadis/prvds-torn-tool/main/torn-war-watchlist.user.js)
 [![Tampermonkey](https://img.shields.io/badge/Tampermonkey-Userscript-00485B?style=for-the-badge&logo=tampermonkey&logoColor=white)](https://www.tampermonkey.net/)
 [![Language](https://img.shields.io/badge/UI-EN%20%7C%20DE-1b1b1f?style=for-the-badge)](#-features)
 [![License](https://img.shields.io/badge/license-MIT-2ea44f?style=for-the-badge)](LICENSE)
@@ -159,7 +159,7 @@ Works with [Tampermonkey for Safari](https://apps.apple.com/app/tampermonkey/id6
 **What's different on the iPhone:**
 - An orange **P** sits right after Torn's ☰ menu. Tap it to open the watchlist right below the header, in full screen height. Tap again to close it. Every new page starts with it closed.
 - While a chain runs, a **timer badge** sits next to the P (e.g. **⛓ 03:45**) and blinks red below 1:30. Torn's mobile chain bar has no timer, so it comes from the Torn API, every 6 s and only while a chain runs.
-- On a **profile page** the badge shows that player's **FF score** in its color. During a chain it takes turns with the timer every 2 s.
+- On a **profile page** the badge shows that player's **FF score** in its color and FF Scouter's **battle stats estimate** (`BS 1.2b`), taking turns every 2 s. During a chain the timer joins the rotation.
 - **Tile view** (⚙ → View): tap a tile = profile, long press = attack, profile, copy, remove.
 - Bigger touch targets everywhere; the war list buttons are always visible. If the header layout isn't recognized, a floating **P** square takes over.
 
@@ -504,6 +504,7 @@ The script restores its browser backup automatically. If something is still miss
 
 | Version | What's new |
 |---|---|
+| **2.33.0** | iPhone/iPad: on a profile the header badge now also shows FF Scouter's **battle stats estimate** (`BS 1.2b`), taking turns with the FF score and the chain timer every 2 s – from the same FF Scouter response, no extra requests |
 | **2.32.0** | 📝 Notes for watched players (row, profile, tile menu) and a 🎃 **Halloween watchlist**: switch above the ID field; add a player to the watchlist, to the watchlist + Halloween watchlist, or add their faction |
 | **2.31.1** | Training with TornStats: if TornStats' stats update fails, the status line now shows TornStats' message instead of hiding it |
 | **2.31.0** | Training: optional **TornStats** source – with a TornStats key (⚙ → 📈 TornStats key) the page shows TornStats' battle stats history (~3 months) instead of the Torn API; without a key nothing changes |

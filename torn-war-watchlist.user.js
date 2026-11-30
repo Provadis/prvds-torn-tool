@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn War Watchlist
 // @namespace    torn-war-watchlist
-// @version      2.32.0
+// @version      2.33.0
 // @description  Ranked war watchlist for Torn: players and whole factions, hospital countdown, last-action colors, FF Scouter, chain timer
 // @author       Provadis
 // @homepageURL  https://github.com/Provadis/prvds-torn-tool
@@ -3445,7 +3445,8 @@
     if (!d) return ffLoading ? { text: 'FF …', color: '#bbb' } : null; // failed (e.g. key not registered): no badge
     const f = ffInfo(d, Math.floor(Date.now() / 1000));
     if (!f.color) return null; // FF Scouter has no estimate for this player
-    return { text: `FF ${f.text}`, color: f.color };
+    // bs = FF Scouter's battle stats estimate (e.g. "1.2b"), same response, no extra call
+    return { text: `FF ${f.text}`, color: f.color, bs: d.bs ? `BS ${d.bs}` : '' };
   }
 
   function updateChain() {
@@ -3456,15 +3457,17 @@
     const left = chain ? parseClock(chain.time) : null;
     updateBomb(left);
     // Header: the P always stays; while a chain runs a timer badge "⛓ mm:ss" sits next to it,
-    // red and blinking below 1:30. On a profile page the badge shows that player's FF score;
-    // with a running chain both take turns every 2 seconds.
+    // red and blinking below 1:30. On a profile page the badge shows that player's FF score and
+    // FF Scouter's battle stats estimate; chain timer, FF and stats take turns every 2 seconds.
     if (headerMode) {
       const running = show && left != null && left > 0; // chain timer switched off → only the P
       const alert = running && left < CHAIN_ALERT_S;
       const ff = profileFfBadge();
-      const showFf = ff && (!running || Math.floor(Date.now() / BADGE_SWITCH_MS) % 2 === 1);
+      const slots = [...(running ? ['chain'] : []), ...(ff ? ['ff'] : []), ...(ff && ff.bs ? ['bs'] : [])];
+      const slot = slots.length ? slots[Math.floor(Date.now() / BADGE_SWITCH_MS) % slots.length] : '';
+      const showFf = slot === 'ff' || slot === 'bs';
       let label = '';
-      if (showFf) label = ff.text;
+      if (showFf) label = slot === 'bs' ? ff.bs : ff.text;
       else if (running) label = headerTimer.classList.contains('twl-compact') ? chain.time : `⛓ ${chain.time}`;
       if (headerTimer.textContent !== label) headerTimer.textContent = label;
       const color = showFf ? ff.color : '';
