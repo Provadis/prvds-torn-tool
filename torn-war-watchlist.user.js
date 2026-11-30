@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn War Watchlist
 // @namespace    torn-war-watchlist
-// @version      2.34.0
+// @version      2.35.0
 // @description  Ranked war watchlist for Torn: players and whole factions, hospital countdown, last-action colors, FF Scouter, chain timer
 // @author       Provadis
 // @homepageURL  https://github.com/Provadis/prvds-torn-tool
@@ -1699,7 +1699,7 @@
     .twl-view-tiles .twl-who { grid-area: who; font-size: 12.5px; }
     .twl-view-tiles .twl-who .twl-id, .twl-view-tiles .twl-x, .twl-view-tiles .twl-nb { display: none; }
     .twl-view-tiles .twl-note { font-weight: normal; font-size: 10px; }
-    .twl-view-tiles .twl-who a { -webkit-touch-callout: none; }
+    .twl-view-tiles .twl-who a, #twl-panel.twl-touch .twl-list .twl-row { -webkit-touch-callout: none; }
     .twl-view-tiles .twl-who a::after { content: ""; position: absolute; inset: 0; } /* whole tile opens the profile */
     .twl-view-tiles .twl-ff { grid-area: ff; text-shadow: none; }
     .twl-view-tiles .twl-age { grid-area: age; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 11px; }
@@ -3233,7 +3233,10 @@
   let suppressClickUntil = 0;
   const cancelPress = () => { clearTimeout(pressTimer); pressAt = null; };
   listEl.addEventListener('pointerdown', (ev) => {
-    const row = getView() === 'tiles' && ev.button === 0 && ev.target.closest('.twl-row');
+    // Tiles: everywhere. List: touch/pen only (the PC uses right click), not on the row's buttons.
+    const tiles = getView() === 'tiles';
+    const row = ev.button === 0 && (tiles || (ev.pointerType !== 'mouse' && !ev.target.closest('button')))
+      && ev.target.closest('.twl-row');
     if (!row) return;
     cancelPress();
     pressFired = false;
@@ -3256,7 +3259,8 @@
     if (Date.now() < suppressClickUntil) { ev.preventDefault(); ev.stopPropagation(); }
   }, true);
   listEl.addEventListener('contextmenu', (ev) => {
-    const row = getView() === 'tiles' && ev.target.closest('.twl-row');
+    // List view: right click on the name keeps the browser's own menu (open in new tab, …)
+    const row = (getView() === 'tiles' || !ev.target.closest('a, button')) && ev.target.closest('.twl-row');
     if (!row) return;
     ev.preventDefault();
     cancelPress();
