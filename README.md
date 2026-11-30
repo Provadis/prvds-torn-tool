@@ -4,7 +4,7 @@
 
 **Keep an eye on your ranked war targets: who is online, who is in hospital, how strong they are and how much time the chain has left – all in one small panel right inside Torn. On the PC and on your iPhone.**
 
-[![Version](https://img.shields.io/badge/version-2.35.0-ff7518?style=for-the-badge)](https://raw.githubusercontent.com/Provadis/prvds-torn-tool/main/torn-war-watchlist.user.js)
+[![Version](https://img.shields.io/badge/version-2.36.0-ff7518?style=for-the-badge)](https://raw.githubusercontent.com/Provadis/prvds-torn-tool/main/torn-war-watchlist.user.js)
 [![Tampermonkey](https://img.shields.io/badge/Tampermonkey-Userscript-00485B?style=for-the-badge&logo=tampermonkey&logoColor=white)](https://www.tampermonkey.net/)
 [![Language](https://img.shields.io/badge/UI-EN%20%7C%20DE-1b1b1f?style=for-the-badge)](#-features)
 [![License](https://img.shields.io/badge/license-MIT-2ea44f?style=for-the-badge)](LICENSE)
@@ -275,7 +275,7 @@ Everything is saved and shared across all Torn tabs.
 <details>
 <summary><b>⚙ Settings & language</b></summary>
 
-The panel has a **start menu** with big tiles: 🎃 Watchlist, 🎖 Honors, 🏅 Medals, 💪 Training, 🔍 Target Finder, 📄 Copy HTML and ⚙ Settings. **📄 Copy HTML** puts the current page's HTML into the clipboard (without scripts, styles and the panel), so you can share it when asking for a new feature. Each tile shows its key number, e.g. players and how many are okay, or honors earned. **‹ Menu** in the header leads back from every page. Chain timer and today's hits stay on top of every page. Under *Start page* you choose whether the panel opens on the **last opened page** (default) or on the **menu**. The tiles keep their size: a wider panel fits more per row.
+The panel has a **start menu** with big tiles: 🎃 Watchlist, 🎖 Honors, 🏅 Medals, 💪 Training, 📈 API Logging, 🔍 Target Finder, 📄 Copy HTML and ⚙ Settings. **📄 Copy HTML** puts the current page's HTML into the clipboard (without scripts, styles and the panel), so you can share it when asking for a new feature. Each tile shows its key number, e.g. players and how many are okay, or honors earned. **‹ Menu** in the header leads back from every page. Chain timer and today's hits stay on top of every page. Under *Start page* you choose whether the panel opens on the **last opened page** (default) or on the **menu**. The tiles keep their size: a wider panel fits more per row.
 
 **UI scale** (settings): a slider from 80 % to 150 % makes text, buttons and tiles bigger or smaller together. 100 % is the original size, **Default** (or a double-click on the slider) goes back to it. It's for the PC only: on iPhone/iPad the size is fixed and the menu always shows 3 tiles per row. A size you dragged the panel to stays as it is; only tiles and text scale.
 
@@ -327,6 +327,19 @@ A snapshot is only stored when a stat changed, and snapshots older than 90 days 
 </details>
 
 <details>
+<summary><b>📈 API logging</b></summary>
+
+Its own page in the start menu shows how many requests **this script** really makes:
+- **Range:** 1 h, 24 h, 7 d, 30 d or 90 d.
+- **Cards:** average per minute (and per hour) while the script ran, the busiest minute next to Torn's limit of 100/min, the total, and errors (how often the limit was hit).
+- **Graph** of the requests per minute, hour or day, and a breakdown **by feature** (watchlist, today's hits, chain, honors, medals, training, profile lookups). FF Scouter and TornStats are listed apart, since they don't count against Torn's limit.
+- **On/off** and **Reset** at the bottom. The menu tile shows the 24 h average.
+
+It stores counters, not single requests: per minute for the last hour, per hour for 7 days and per day for 90 days. That's at most about 15 KB, it doesn't grow, and the counters are written about once a minute. They aren't part of export/import. Torn's limit is per account, so requests from TornStats, Torn PDA or other scripts don't show up here.
+
+</details>
+
+<details>
 <summary><b>🔍 Target finder</b></summary>
 
 A tile in the start menu (PC and iPhone): **one tap opens the attack page** (or the profile) of a player that matches your filters. You attack by hand – the script only opens the link. The ⚙ in the tile's corner jumps to its own section in the settings:
@@ -366,7 +379,7 @@ Torn allows **100 requests per minute per account**, for all keys combined. Per 
 - Medal tracker: **up to 4 calls every 5 minutes**, only while its page is open; for networth medals once up to 27 more (one per past day), then at most 1 a day
 - Training tracker: **1 call per auto sync** (default once an hour), plus 1 per 🔄 Sync; when the stats changed, 1 more (plus 1 per further day with a change) to find the day
 
-The current rate is shown **bottom right in the panel** (e.g. „≈ 4 requests/min“) and turns orange above 60/min.
+The current rate is shown **bottom right in the panel** (e.g. „≈ 4 requests/min“) and turns orange above 60/min. The **📈 API Logging** page shows what was really sent: averages, the busiest minute and a breakdown by feature over up to 90 days.
 
 More ways the script saves calls:
 - With several Torn tabs open, **only one tab** makes requests; the others get the data via the shared storage.
@@ -505,6 +518,7 @@ The script restores its browser backup automatically. If something is still miss
 
 | Version | What's new |
 |---|---|
+| **2.36.0** | New **📈 API Logging** page in the start menu: average requests per minute, the busiest minute next to Torn's 100/min limit, errors, a graph and a breakdown by feature, for 1 h up to 90 days. Stores only counters (max. ≈ 15 KB), can be switched off and reset. No extra requests |
 | **2.35.0** | The player action menu (⚔ attack, 👤 profile, 📋 copy, 📝 note, 🎃 Halloween, ✕ remove) now also opens in the **list view**: long press on a row (touch) or right click on the row next to the name (PC; right click on the name keeps the browser's menu) |
 | **2.34.0** | 📄 **Copy HTML** tile in the start menu: copies the current page's HTML to the clipboard (without scripts, styles and the panel), handy when building new features. No requests |
 | **2.33.0** | iPhone/iPad: on a profile the header badge now also shows FF Scouter's **battle stats estimate** (`BS 1.2b`), taking turns with the FF score and the chain timer every 2 s – from the same FF Scouter response, no extra requests |
@@ -588,6 +602,7 @@ The script restores its browser backup automatically. If something is still miss
 - **Honor-Tracker:** fehlende Honors nach Schwierigkeit, mit Anleitung (englisch), Kategorien und Fortschritt.
 - **Medal-Tracker:** fehlende Medals nach Typ, mit Fortschritt (Level, Rang, Angriffe, Crimes, Tage in der Faction …). Wer schon einen eigenen Key hat, erstellt ihn einmal neu (✨ Eigenen Key erstellen), damit er `medals` lesen darf.
 - **Target Finder:** Kachel im Startmenü, ein Tipp öffnet ein passendes Ziel (Attack-Seite oder Profil). Quelle FFScouter oder deine Watchlist, Filter für Fair Fight, Level, inaktiv und factionless in einem eigenen Abschnitt der Einstellungen.
+- **API Logging:** zeigt, wie viele Abfragen das Script wirklich macht: Ø pro Minute, die Spitzen-Minute im Vergleich zu Torns Limit (100/min), Fehler, Graph und Aufteilung nach Funktion, für 1 h bis 90 Tage. Gespeichert werden nur Zähler (max. ca. 15 KB), abschaltbar und zurücksetzbar.
 - **Training-Tracker:** deine Battle Stats mit Zuwachs, Graph über die Zeit, Auto-Sync (30 min bis 6 h oder aus) und Verlauf pro Tag. Dafür braucht der Key `battlestats` – einmal neu erstellen.
 
 Ganze Factions kosten nur einen API-Call pro Update. Die Oberfläche gibt es auf **Englisch und Deutsch**: ⚙ → Sprache.

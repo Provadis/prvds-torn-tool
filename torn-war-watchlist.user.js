@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn War Watchlist
 // @namespace    torn-war-watchlist
-// @version      2.35.0
+// @version      2.36.0
 // @description  Ranked war watchlist for Torn: players and whole factions, hospital countdown, last-action colors, FF Scouter, chain timer
 // @author       Provadis
 // @homepageURL  https://github.com/Provadis/prvds-torn-tool
@@ -48,7 +48,7 @@
   const isPaused = () => GM_getValue('paused', false);
   // Current page: menu, list or honors. Saved in GM "tab"; "Start page: menu" ignores it on load.
   const getStartPage = () => (GM_getValue('startPage', 'last') === 'menu' ? 'menu' : 'last');
-  const PAGES = ['menu', 'list', 'honors', 'medals', 'training'];
+  const PAGES = ['menu', 'list', 'honors', 'medals', 'training', 'apilog'];
   const savedTab = () => { const v = GM_getValue('tab', 'list'); return PAGES.includes(v) ? v : 'list'; };
   let curTab = getStartPage() === 'menu' ? 'menu' : savedTab();
   const getTab = () => curTab;
@@ -124,6 +124,8 @@
     tfOkayOnly: isBool,
     tfOpen: (v) => v === 'attack' || v === 'profile',
     tfTab: (v) => v === 'same' || v === 'new',
+    apiLogOn: isBool,
+    apiLogRange: (v) => ['1h', '24h', '7d', '30d', '90d'].includes(v),
   };
 
   // ---- Language (English / German) ----------------------------------------
@@ -231,6 +233,34 @@
       trainMore: 'Mehr anzeigen',
       trainSyncTitle: 'Battle Stats jetzt abrufen (1 Abfrage)',
       trainModTip: 'Aktueller Modifikator (Merits, Drogen, …). Die Werte oben sind die Basis-Stats.',
+      logTip: 'Wie viele API-Abfragen dieses Script macht, im Schnitt und nach Funktion',
+      logRange: { '1h': '1 h', '24h': '24 h', '7d': '7 T', '30d': '30 T', '90d': '90 T' },
+      logAvg: 'Ø pro Minute',
+      logPerHour: (n) => `≈ ${n} pro Stunde`,
+      logPeak: 'Spitze pro Minute',
+      logOfLimit: (n) => `von ${n} (Torn-Limit)`,
+      logTotal: 'Abfragen',
+      logOther: (n) => `+ ${n} FF Scouter / TornStats`,
+      logErrors: 'Fehler',
+      logRl: (n) => `davon ${n} × Limit erreicht`,
+      logNoErr: 'keine',
+      logByFeat: 'Nach Funktion',
+      logOtherHosts: 'Andere Dienste (zählen nicht zum Torn-Limit)',
+      logNoData: 'Noch keine Abfragen in diesem Zeitraum.',
+      logOff: 'Logging ist aus.',
+      logAgo: (r) => `vor ${r}`,
+      logNow: 'jetzt',
+      logSince: (d) => `Aufgezeichnet seit ${d}`,
+      logActive: (a) => `Script lief ${a}`,
+      logNote: 'Zählt nur die Abfragen dieses Scripts. Torns Limit von 100/min gilt für deinen ganzen Account, also auch für TornStats, Torn PDA und andere Scripts.',
+      logSec: 'Logging',
+      logOn: 'An',
+      logOffBtn: 'Aus',
+      logReset: 'Zurücksetzen',
+      logResetAsk: 'API-Logging zurücksetzen? Alle gezählten Abfragen werden gelöscht.',
+      logTile: (n) => `Ø ${n}/min · 24 h`,
+      logTileOff: 'aus',
+      logFeat: { wl: 'Watchlist', hits: "Today's Hits", chain: 'Chain', hon: 'Honors', med: 'Medals', train: 'Training', look: 'Profil-Abfrage', ff: 'FF Scouter', ts: 'TornStats' },
       medSearch: 'Medals suchen…',
       secScale: 'UI-Skalierung',
       scaleReset: 'Standard',
@@ -529,6 +559,34 @@
       trainMore: 'Show more',
       trainSyncTitle: 'Fetch battle stats now (1 request)',
       trainModTip: 'Current modifier (merits, drugs, …). The values above are the base stats.',
+      logTip: 'How many API requests this script makes, on average and by feature',
+      logRange: { '1h': '1 h', '24h': '24 h', '7d': '7 d', '30d': '30 d', '90d': '90 d' },
+      logAvg: 'Avg per minute',
+      logPerHour: (n) => `≈ ${n} per hour`,
+      logPeak: 'Peak per minute',
+      logOfLimit: (n) => `of ${n} (Torn limit)`,
+      logTotal: 'Requests',
+      logOther: (n) => `+ ${n} FF Scouter / TornStats`,
+      logErrors: 'Errors',
+      logRl: (n) => `${n} × limit reached`,
+      logNoErr: 'none',
+      logByFeat: 'By feature',
+      logOtherHosts: "Other services (don't count against Torn's limit)",
+      logNoData: 'No requests in this range yet.',
+      logOff: 'Logging is off.',
+      logAgo: (r) => `${r} ago`,
+      logNow: 'now',
+      logSince: (d) => `Recorded since ${d}`,
+      logActive: (a) => `script ran ${a}`,
+      logNote: "Only counts this script's requests. Torn's limit of 100/min is per account, so TornStats, Torn PDA and other scripts count too.",
+      logSec: 'Logging',
+      logOn: 'On',
+      logOffBtn: 'Off',
+      logReset: 'Reset',
+      logResetAsk: 'Reset API logging? All counted requests are deleted.',
+      logTile: (n) => `avg ${n}/min · 24 h`,
+      logTileOff: 'off',
+      logFeat: { wl: 'Watchlist', hits: "Today's Hits", chain: 'Chain', hon: 'Honors', med: 'Medals', train: 'Training', look: 'Profile lookup', ff: 'FF Scouter', ts: 'TornStats' },
       medSearch: 'Search medals…',
       secScale: 'UI scale',
       scaleReset: 'Default',
@@ -900,18 +958,97 @@
   const KEY_CREATE_URL = 'https://www.torn.com/preferences.php#tab=api?step=addNewKey&title=Torn%20War%20Watchlist'
     + '&user=basic,profile,attacks,battlestats,honors,medals,personalstats&faction=basic,members,chain&torn=honors,medals';
 
-  function apiGet(path, key) {
+  // ---- API logging ---------------------------------------------------------
+  // Counts this script's own requests in fixed-size buckets (no log of single calls), GM "apiLog":
+  //   m: { minute index: bucket } – the last 70 minutes; a minute is there when the script ran in it
+  //   h: { hour index: bucket }   – 7 days, rebuilt from the minutes
+  //   d: { UTC day index: bucket } – 90 days, rebuilt from the hours
+  // bucket = [Torn calls, errors, rate-limit errors (code 5), peak calls/min, active minutes, ...per feature]
+  // Rebuilding takes the larger value per field, so data that already left the shorter ring stays.
+  // Counted in memory and written about once a minute, adding to what other tabs wrote. ≈ 15 KB at most.
+  const LOG_FEATS = ['wl', 'hits', 'chain', 'hon', 'med', 'train', 'look', 'ff', 'ts'];
+  const LOG_TORN = 7;  // the first 7 features are Torn API calls; ff = ffscouter.com, ts = tornstats.com
+  const LOG_HEAD = 5;
+  const LOG_LEN = LOG_HEAD + LOG_FEATS.length;
+  const LOG_KEEP = { m: 70, h: 7 * 24, d: 90 };
+  const LOG_LIMIT = 100; // Torn: 100 requests per minute per account (all keys and tools together)
+  const logOn = () => GM_getValue('apiLogOn', true) !== false;
+  const logBucket = (b) => (Array.isArray(b) ? Array.from({ length: LOG_LEN }, (_, i) => (isNum(b[i]) ? b[i] : 0)) : new Array(LOG_LEN).fill(0));
+  const logEmpty = () => ({ since: Date.now(), m: {}, h: {}, d: {} });
+  const logGet = () => {
+    const s = GM_getValue('apiLog', null);
+    return isObj(s) && isNum(s.since) && isObj(s.m) && isObj(s.h) && isObj(s.d) ? s : logEmpty();
+  };
+  let logPend = {}; // minute index -> bucket, not written yet
+  const logMin = () => Math.floor(Date.now() / 60000);
+  function logCall(feat) {
+    if (!logOn()) return;
+    const mi = logMin();
+    const b = logPend[mi] || (logPend[mi] = new Array(LOG_LEN).fill(0));
+    const f = Math.max(0, LOG_FEATS.indexOf(feat));
+    b[LOG_HEAD + f]++;
+    if (f < LOG_TORN) b[0]++;
+  }
+  function logErr(code) {
+    if (!logOn()) return;
+    const mi = logMin();
+    const b = logPend[mi] || (logPend[mi] = new Array(LOG_LEN).fill(0));
+    b[1]++;
+    if (code === 5) b[2]++;
+  }
+  // Sum of buckets; the peak is the largest one
+  const logSum = (list) => list.reduce((a, b) => { for (let i = 0; i < LOG_LEN; i++) a[i] = i === 3 ? Math.max(a[i], b[i] || 0) : a[i] + (b[i] || 0); return a; }, new Array(LOG_LEN).fill(0));
+  // Rebuild the coarser level from the finer one (per = minutes per hour, hours per day)
+  function logRoll(fine, coarse, per) {
+    const groups = {};
+    for (const k of Object.keys(fine)) (groups[Math.floor(k / per)] || (groups[Math.floor(k / per)] = [])).push(fine[k]);
+    for (const k of Object.keys(groups)) {
+      const sum = logSum(groups[k]);
+      const old = logBucket(coarse[k]);
+      coarse[k] = sum.map((v, i) => Math.max(v, old[i]));
+    }
+  }
+  function logFlush() {
+    if (!logOn()) { logPend = {}; return; }
+    const mi = logMin();
+    const s = logGet();
+    if (!logPend[mi]) logPend[mi] = new Array(LOG_LEN).fill(0); // marks this minute as active
+    for (const k of Object.keys(logPend)) {
+      const b = logBucket(s.m[k]);
+      logPend[k].forEach((v, i) => { b[i] += v; });
+      b[3] = b[0];
+      b[4] = 1;
+      s.m[k] = b;
+    }
+    logPend = {};
+    logRoll(s.m, s.h, 60);
+    logRoll(s.h, s.d, 24);
+    const hi = Math.floor(mi / 60);
+    for (const [lvl, now] of [['m', mi], ['h', hi], ['d', Math.floor(hi / 24)]]) {
+      for (const k of Object.keys(s[lvl])) if (Number(k) <= now - LOG_KEEP[lvl]) delete s[lvl][k];
+    }
+    GM_setValue('apiLog', s);
+  }
+  window.addEventListener('pagehide', logFlush);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) logFlush(); });
+
+  // feat: which feature makes the call (API logging, see LOG_FEATS)
+  function apiGet(path, key, feat) {
     const sep = path.includes('?') ? '&' : '?';
+    logCall(feat);
     return new Promise((resolve, reject) => {
       GM_xmlhttpRequest({
         method: 'GET',
         url: `https://api.torn.com/${path}${sep}key=${encodeURIComponent(key)}&comment=watchlist`,
         timeout: 15000,
         onload: (r) => {
-          try { resolve(JSON.parse(r.responseText)); } catch { reject(new Error(t('invalidResponse'))); }
+          let d;
+          try { d = JSON.parse(r.responseText); } catch { logErr(0); reject(new Error(t('invalidResponse'))); return; }
+          if (d && d.error) logErr(d.error.code);
+          resolve(d);
         },
-        onerror: () => reject(new Error(t('networkError'))),
-        ontimeout: () => reject(new Error(t('timeout'))),
+        onerror: () => { logErr(0); reject(new Error(t('networkError'))); },
+        ontimeout: () => { logErr(0); reject(new Error(t('timeout'))); },
       });
     });
   }
@@ -929,7 +1066,7 @@
   // Single player. Returns the Torn error code (or 0) so the loop can stop on key problems.
   async function refreshOne(id, key) {
     try {
-      const d = await apiGet(`user/${id}?selections=profile`, key);
+      const d = await apiGet(`user/${id}?selections=profile`, key, 'wl');
       if (d.error) {
         updateEntry(id, { error: `API: ${d.error.error}` });
         return d.error.code;
@@ -954,7 +1091,7 @@
       const f = getFactions().find((x) => x.id === id);
       if (!f) return 0;
       if (!f.name) {
-        const b = await apiGet(`v2/faction/${id}/basic`, key);
+        const b = await apiGet(`v2/faction/${id}/basic`, key, 'wl');
         if (b.error) {
           updateFaction(id, { error: `API: ${b.error.error}` });
           return b.error.code;
@@ -962,7 +1099,7 @@
         updateFaction(id, { name: b.basic.name, tag: b.basic.tag || '' });
         await sleep(REQUEST_GAP_MS);
       }
-      const d = await apiGet(`v2/faction/${id}/members`, key);
+      const d = await apiGet(`v2/faction/${id}/members`, key, 'wl');
       if (d.error) {
         updateFaction(id, { error: `API: ${d.error.error}` });
         return d.error.code;
@@ -1004,7 +1141,7 @@
       // Fetch own player ID once (remembered per key)
       let myId = GM_getValue('myId', null);
       if (!myId || GM_getValue('myIdKey', '') !== key) {
-        const me = await apiGet('user/?selections=basic', key);
+        const me = await apiGet('user/?selections=basic', key, 'hits');
         if (me.error) throw new Error(`API: ${me.error.error}`);
         myId = me.player_id;
         GM_setValue('myId', myId);
@@ -1014,7 +1151,7 @@
       const seen = new Set(h.ids);
       for (let page = 0; page < 10; page++) { // load at most 1000 attacks per update
         if (page) await sleep(REQUEST_GAP_MS);
-        const d = await apiGet(`v2/user/attacks?filters=outgoing&sort=ASC&limit=100&from=${h.from}`, key);
+        const d = await apiGet(`v2/user/attacks?filters=outgoing&sort=ASC&limit=100&from=${h.from}`, key, 'hits');
         if (d.error) {
           h.denied = d.error.code === 16;
           if (h.denied) GM_setValue('hitsDeniedKey', key);
@@ -1061,6 +1198,7 @@
   let ffLoading = false;
 
   function ffGet(path) {
+    logCall('ff');
     return new Promise((resolve, reject) => {
       GM_xmlhttpRequest({
         method: 'GET',
@@ -1359,7 +1497,7 @@
       btn.disabled = true;
       btn.textContent = t('searchingFaction');
       try {
-        const d = await apiGet(`user/${pid}?selections=profile`, key);
+        const d = await apiGet(`user/${pid}?selections=profile`, key, 'look');
         if (d.error) return alert(t('apiError', d.error.error));
         fac = lookedUpFactions[pid] = profileFaction(d);
       } catch (e) {
@@ -1812,6 +1950,32 @@
     .twl-m-trspark:empty { display: none; }
     .twl-m-trspark svg { display: block; width: 100%; height: 16px; }
     .twl-m-trspark path { fill: none; stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+    /* API logging */
+    #twl-panel .twl-alog[hidden] { display: none !important; }
+    .twl-alog { max-height: 70vh; overflow-y: auto; overscroll-behavior: contain; }
+    #twl-panel.twl-sized .twl-alog { flex: 1; min-height: 0; max-height: none; }
+    .twl-al-bar { height: 4px; margin-top: 3px; border-radius: 2px; background: #34343c; overflow: hidden; }
+    .twl-al-bar i { display: block; height: 100%; border-radius: 2px; }
+    .twl-al-svg { display: block; width: 100%; height: 80px; }
+    .twl-al-svg rect { fill: #ff7518; }
+    .twl-al-row { display: flex; align-items: center; gap: 6px; margin: 0 0 3px; font-size: 11px; color: #ddd; }
+    .twl-al-row > span:first-child { width: 92px; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .twl-al-row .twl-al-bar { flex: 1; height: 6px; margin: 0; }
+    .twl-al-row b { width: 64px; flex: none; text-align: right; color: #fff; font-weight: normal; white-space: nowrap; }
+    .twl-al-row b small { color: #888; font-size: 9.5px; }
+    .twl-al-note { margin: 6px 0 2px; color: #777; font-size: 10px; line-height: 1.35; }
+    .twl-al-ctrl { display: flex; gap: 6px; align-items: stretch; }
+    .twl-al-ctrl .twl-seg { flex: 1; }
+    #twl-panel button.twl-al-reset { margin: 0; padding: 4px 10px; font-size: 11px; }
+    #twl-panel.twl-touch .twl-al-row, #twl-panel.twl-touch .twl-al-note { font-size: 13px; }
+    #twl-panel.twl-touch .twl-al-row > span:first-child { width: 120px; }
+    #twl-panel.twl-touch .twl-al-row b { width: 80px; }
+    #twl-panel.twl-touch .twl-al-svg { height: 110px; }
+    #twl-panel.twl-touch button.twl-al-reset { padding: 8px 12px; font-size: 13px; }
+    .twl-m-alspark { display: block; width: 80%; }
+    .twl-m-alspark:empty { display: none; }
+    .twl-m-alspark svg { display: block; width: 100%; height: 16px; }
+    .twl-m-alspark rect { fill: #ff7518; }
     .twl-hc-note { margin-top: 4px; font-size: 10.5px; color: #8b8b95; }
     .twl-honors > .twl-seg { margin: 2px 0 6px; }
     .twl-hon-list { max-height: 60vh; overflow-y: auto; }
@@ -1956,6 +2120,7 @@
           <button type="button" class="twl-mtile" data-act="tab" data-v="honors"><span class="twl-ic">🎖</span><span class="twl-lb">Honors</span><span class="twl-sub twl-m-hon"></span><span class="twl-mbar twl-m-honbar"><i></i></span></button>
           <button type="button" class="twl-mtile" data-act="tab" data-v="medals"><span class="twl-ic">🏅</span><span class="twl-lb">Medals</span><span class="twl-sub twl-m-med"></span><span class="twl-mbar twl-m-medbar" style="--c:#facc15"><i></i></span></button>
           <button type="button" class="twl-mtile" data-act="tab" data-v="training"><span class="twl-ic">💪</span><span class="twl-lb">Training</span><span class="twl-sub twl-m-tr"></span><span class="twl-m-trspark"></span></button>
+          <button type="button" class="twl-mtile" data-act="tab" data-v="apilog" data-i18n-tip="logTip"><span class="twl-ic">📈</span><span class="twl-lb">API Logging</span><span class="twl-sub twl-m-al"></span><span class="twl-m-alspark"></span></button>
           <button type="button" class="twl-mtile twl-tf-tile" data-act="tf-go" data-i18n-tip="tfTip"><span class="twl-tf-cog" data-i18n-tip="tfCogTip">⚙</span><span class="twl-ic">🔍</span><span class="twl-lb">Target Finder</span><span class="twl-sub twl-m-tf"></span><span class="twl-sub twl-m-tf2"></span></button>
           <button type="button" class="twl-mtile" data-act="copy-html" data-i18n-tip="htmlTip"><span class="twl-ic">📄</span><span class="twl-lb" data-i18n="htmlTile"></span><span class="twl-sub twl-m-html"></span></button>
           <button type="button" class="twl-mtile" data-act="settings"><span class="twl-ic">⚙</span><span class="twl-lb" data-i18n="settings"></span><span class="twl-sub twl-m-set"></span></button>
@@ -2045,6 +2210,30 @@
         </div>
         <div class="twl-sec twl-tr-hhead"><span data-i18n="trainHistory"></span><span class="twl-tr-cols"></span></div>
         <div class="twl-tr-hist"></div>
+      </div>
+      <div class="twl-alog" hidden>
+        <div class="twl-seg twl-tr-seg">
+          <button type="button" data-act="al-range" data-v="1h"></button>
+          <button type="button" data-act="al-range" data-v="24h"></button>
+          <button type="button" data-act="al-range" data-v="7d"></button>
+          <button type="button" data-act="al-range" data-v="30d"></button>
+          <button type="button" data-act="al-range" data-v="90d"></button>
+        </div>
+        <div class="twl-tr-cards twl-al-cards"></div>
+        <div class="twl-tr-chart twl-al-chart" style="margin-top:6px"></div>
+        <div class="twl-sec" data-i18n="logByFeat"></div>
+        <div class="twl-al-feats"></div>
+        <div class="twl-al-ext"></div>
+        <div class="twl-al-note twl-al-status"></div>
+        <div class="twl-al-note" data-i18n="logNote"></div>
+        <div class="twl-sec" data-i18n="logSec"></div>
+        <div class="twl-al-ctrl">
+          <div class="twl-seg twl-tr-seg">
+            <button type="button" data-act="al-on" data-v="1" data-i18n="logOn"></button>
+            <button type="button" data-act="al-on" data-v="0" data-i18n="logOffBtn"></button>
+          </div>
+          <button type="button" class="twl-al-reset" data-act="al-reset" data-i18n="logReset"></button>
+        </div>
       </div>
       <div class="twl-spage" hidden>
         <div class="twl-sgrid">
@@ -3017,6 +3206,15 @@
       case 'tr-mode': GM_setValue('trainMode', btn.dataset.v); renderTraining(); break;
       case 'tr-every': GM_setValue('trainEvery', parseInt(btn.dataset.v, 10)); renderTraining(); render(); break;
       case 'tr-more': train.days += 30; renderTraining(); break;
+      case 'al-range': GM_setValue('apiLogRange', btn.dataset.v); renderApiLog(); break;
+      case 'al-on': GM_setValue('apiLogOn', btn.dataset.v === '1'); logPend = {}; renderApiLog(); renderMenu(); break;
+      case 'al-reset':
+        if (!confirm(t('logResetAsk'))) break;
+        logPend = {};
+        GM_setValue('apiLog', logEmpty());
+        renderApiLog();
+        renderMenu();
+        break;
       case 'med-earned': med.showEarned = !med.showEarned; renderMedals(); break;
       case 'hon-hidden': hon.showHidden = !hon.showHidden; renderHonors(); break;
       // Action menu of a tile (long press)
@@ -3397,7 +3595,7 @@
     try {
       // "timestamp" bypasses Torn's API cache – a cached answer would carry an old "timeout"
       // and make the countdown jump back up every few seconds
-      const d = await apiGet(`v2/faction/chain?timestamp=${Math.floor(sent / 1000)}`, key);
+      const d = await apiGet(`v2/faction/chain?timestamp=${Math.floor(sent / 1000)}`, key, 'chain');
       if (d.error) {
         if (KEY_ERRORS.includes(d.error.code) || d.error.code === 7) apiChainDenied = true;
         return;
@@ -4814,7 +5012,7 @@
     };
     try {
       if (force || !GM_getValue('honorsAll', []).length || Date.now() - GM_getValue('honorsAllAt', 0) > HON_ALL_MS) {
-        const d = check(await apiGet('v2/torn/honors?limit=1000', key));
+        const d = check(await apiGet('v2/torn/honors?limit=1000', key, 'hon'));
         const all = (d.honors || [])
           .filter((h) => h && h.id && !(h.type && h.type.id === 1) && h.description !== 'A default honor bar available to everyone')
           .map((h) => ({ id: h.id, name: h.name || '', desc: h.description || '', cat: h.type ? h.type.id : 0, rarity: h.rarity || '' }));
@@ -4822,7 +5020,7 @@
         GM_setValue('honorsAllAt', Date.now());
         await sleep(REQUEST_GAP_MS);
       }
-      const u = check(await apiGet('v2/user/honors', key));
+      const u = check(await apiGet('v2/user/honors', key, 'hon'));
       const mine = (u.honors || []).map((h) => h.id);
       GM_setValue('honorsMine', mine);
       // Own ✓ marks: a manual sync (Sync / ⟳) resets them to Torn's real state; the automatic
@@ -4833,7 +5031,7 @@
       if (keep.length !== marks.length) GM_setValue('honorsDone', keep);
       try {
         await sleep(REQUEST_GAP_MS);
-        const ps = await apiGet('v2/user/personalstats?cat=all', key);
+        const ps = await apiGet('v2/user/personalstats?cat=all', key, 'hon');
         if (ps && !ps.error && ps.personalstats) {
           GM_setValue('honorsStats', ps.personalstats);
           GM_setValue('honorsStatsAt', Date.now());
@@ -4861,16 +5059,18 @@
     $('.twl-honors').hidden = settingsOpen || tab !== 'honors';
     $('.twl-medals').hidden = settingsOpen || tab !== 'medals';
     $('.twl-train').hidden = settingsOpen || tab !== 'training';
+    $('.twl-alog').hidden = settingsOpen || tab !== 'apilog';
     const onMenu = tab === 'menu' && !settingsOpen;
     $('.twl-back').hidden = onMenu;
     $('.twl-title-ic').hidden = !onMenu;
     $('.twl-title-name').textContent = settingsOpen ? t('settings')
-      : tab === 'honors' ? 'Honors' : tab === 'medals' ? 'Medals' : tab === 'training' ? 'Training'
+      : tab === 'honors' ? 'Honors' : tab === 'medals' ? 'Medals' : tab === 'training' ? 'Training' : tab === 'apilog' ? 'API Logging'
         : tab === 'list' ? 'Watchlist' : t('menuTitle');
     $('.twl-count').hidden = settingsOpen || tab !== 'list';
     renderHonors();
     renderMedals();
     renderTraining();
+    renderApiLog();
     renderMenu();
   }
   function setTab(v) {
@@ -4881,6 +5081,7 @@
     if (getTab() === 'honors') refreshHonors(false);
     if (getTab() === 'medals') refreshMedals(false);
     if (getTab() === 'training') refreshTraining(false);
+    if (getTab() === 'apilog') { logFlush(); renderApiLog(); }
   }
   // Menu tiles: values from data that is already cached – the menu itself never calls the API
   function renderMenu() {
@@ -4904,6 +5105,7 @@
     const mW = `${mAll.length ? Math.round((mN / mAll.length) * 100) : 0}%`;
     if (mBar.firstElementChild.style.width !== mW) mBar.firstElementChild.style.width = mW;
     renderTrainTile();
+    renderLogTile();
     renderTfTile();
     const htmlSub = $('.twl-m-html');
     setText(htmlSub, htmlMsg || t('htmlSub'));
@@ -5216,7 +5418,7 @@
       if (typeof v !== 'number') {
         if (calls) await sleep(REQUEST_GAP_MS);
         calls++;
-        const r = await apiGet(`v2/user/personalstats?stat=networth&timestamp=${d}`, key);
+        const r = await apiGet(`v2/user/personalstats?stat=networth&timestamp=${d}`, key, 'med');
         const e = r && Array.isArray(r.personalstats) ? r.personalstats.find((x) => x && x.name === 'networth') : null;
         if (!e || typeof e.value !== 'number') break;
         v = e.value;
@@ -5274,7 +5476,7 @@
     };
     try {
       if (force || !GM_getValue('medalsAll', []).length || Date.now() - GM_getValue('medalsAllAt', 0) > HON_ALL_MS) {
-        const d = check(await apiGet('v2/torn/medals', key));
+        const d = check(await apiGet('v2/torn/medals', key, 'med'));
         const all = (d.medals || [])
           .filter((m) => m && m.id && m.crimes_version !== 'v1') // Crimes 1.0 medals can't be earned any more
           .map((m) => ({ id: m.id, name: m.name || '', desc: m.description || '', type: m.type ? String(m.type.title || '') : '',
@@ -5283,7 +5485,7 @@
         GM_setValue('medalsAllAt', Date.now());
         await sleep(REQUEST_GAP_MS);
       }
-      const u = check(await apiGet('v2/user/medals', key));
+      const u = check(await apiGet('v2/user/medals', key, 'med'));
       const mine = (u.medals || []).map((m) => m.id);
       GM_setValue('medalsMine', mine);
       const mineSet = new Set(mine);
@@ -5294,14 +5496,14 @@
         // Personal stats are shared with the honors: only fetch them if they're older than 5 min
         if (force || Date.now() - GM_getValue('honorsStatsAt', 0) > HON_REFRESH_MS) {
           await sleep(REQUEST_GAP_MS);
-          const ps = await apiGet('v2/user/personalstats?cat=all', key);
+          const ps = await apiGet('v2/user/personalstats?cat=all', key, 'med');
           if (ps && !ps.error && ps.personalstats) {
             GM_setValue('honorsStats', ps.personalstats);
             GM_setValue('honorsStatsAt', Date.now());
           }
         }
         await sleep(REQUEST_GAP_MS);
-        const pr = await apiGet('user/?selections=profile', key);
+        const pr = await apiGet('user/?selections=profile', key, 'med');
         if (pr && !pr.error) {
           GM_setValue('medalsProfile', { level: pr.level, rank: pr.rank, age: pr.age,
             faction: pr.faction ? { days_in_faction: pr.faction.days_in_faction } : null,
@@ -5505,7 +5707,7 @@
     let ts = nowSec;
     for (let calls = 0; open.size && calls < 10; calls++) {
       if (calls) await sleep(REQUEST_GAP_MS);
-      const r = await apiGet(`v2/user/personalstats?stat=${TRAIN_KEYS.join(',')}&timestamp=${ts}`, key);
+      const r = await apiGet(`v2/user/personalstats?stat=${TRAIN_KEYS.join(',')}&timestamp=${ts}`, key, 'train');
       if (!r || r.error || !Array.isArray(r.personalstats)) break;
       let next = 0;
       for (const i of [...open]) {
@@ -5544,6 +5746,7 @@
 
   // TornStats: GET www.tornstats.com/api/v2/{key}/{path}. Doesn't count against Torn's limit.
   function tsGet(path, key) {
+    logCall('ts');
     return new Promise((resolve, reject) => {
       GM_xmlhttpRequest({
         method: 'GET',
@@ -5592,7 +5795,7 @@
         GM_setValue('trainError', await refreshTrainingTs(tsKey));
         return;
       }
-      const d = await apiGet('v2/user/battlestats', key);
+      const d = await apiGet('v2/user/battlestats', key, 'train');
       if (d && d.error) throw new Error(d.error.code === 16 ? t('trainAccess') : `${d.error.error || 'API error'} (Code ${d.error.code})`);
       const p = parseBattlestats(d);
       if (!p) throw new Error(t('invalidResponse'));
@@ -5802,6 +6005,101 @@
     setHtml($('.twl-m-trspark'), s30.pts.length >= 2 && h.length >= 2 ? trainSvg(s30, 'gain', '', false).svg : '');
   }
 
+  // ---- API logging page ------------------------------------------------------
+  // [level, buckets, minutes per bucket]
+  const LOG_RANGES = { '1h': ['m', 60, 1], '24h': ['h', 24, 60], '7d': ['h', 168, 60], '30d': ['d', 30, 1440], '90d': ['d', 90, 1440] };
+  const LOG_COLOR = ['#ff7518', '#f87171', '#facc15', '#a78bfa', '#fbbf24', '#4ade80', '#60a5fa', '#38bdf8', '#e879f9'];
+  const logState = { tileKey: '' };
+  const getLogRange = () => { const v = GM_getValue('apiLogRange', '24h'); return v in LOG_RANGES ? v : '24h'; };
+  // Buckets of a range: sum and the Torn calls per bucket (oldest first)
+  function logView(range, s = logGet()) {
+    const [lvl, n, per] = LOG_RANGES[range];
+    const now = Math.floor(logMin() / per);
+    const series = [];
+    const list = [];
+    for (let k = now - n + 1; k <= now; k++) {
+      const b = s[lvl][k];
+      series.push(b && isNum(b[0]) ? b[0] : 0);
+      if (b) list.push(logBucket(b));
+    }
+    return { sum: logSum(list), series };
+  }
+  const logAvg = (sum) => (sum[4] ? sum[0] / sum[4] : 0);
+  const logFmt = (v) => (v >= 10 ? String(Math.round(v)) : (Math.round(v * 10) / 10).toLocaleString(trLocale()));
+  const logBars = (series, cls) => {
+    const max = Math.max(1, ...series);
+    const w = series.length;
+    return `<svg class="${cls}" viewBox="0 0 ${w} 100" preserveAspectRatio="none" aria-hidden="true">`
+      + series.map((v, i) => (v ? `<rect x="${i + 0.12}" y="${100 - (v / max) * 85}" width="0.76" height="${(v / max) * 85}"/>` : '')).join('')
+      + '</svg>';
+  };
+  function renderApiLog() {
+    if (!trainReady || $('.twl-alog').hidden) return;
+    const range = getLogRange();
+    const ranges = t('logRange');
+    for (const b of panel.querySelectorAll('[data-act="al-range"]')) {
+      b.classList.toggle('twl-on', b.dataset.v === range);
+      if (b.textContent !== ranges[b.dataset.v]) b.textContent = ranges[b.dataset.v];
+    }
+    const on = logOn();
+    for (const b of panel.querySelectorAll('[data-act="al-on"]')) b.classList.toggle('twl-on', (b.dataset.v === '1') === on);
+    const s = logGet();
+    const { sum, series } = logView(range, s);
+    const avg = logAvg(sum);
+    const peak = sum[3];
+    const pc = peak >= 80 ? '#ff8080' : peak >= 50 ? '#f5a623' : '#4ade80';
+    const other = sum[LOG_HEAD + LOG_TORN] + sum[LOG_HEAD + LOG_TORN + 1];
+    const card = (c, name, val, sub) => `<div class="twl-tr-card" style="--c:${c}"><div class="twl-tr-name"><i></i>${esc(name)}</div>`
+      + `<div class="twl-tr-val">${val}</div><div class="twl-tr-name">${sub}</div></div>`;
+    setHtml($('.twl-al-cards'), [
+      card('#ff7518', t('logAvg'), esc(logFmt(avg)), esc(t('logPerHour', logFmt(avg * 60)))),
+      card(pc, t('logPeak'), `${honNum(peak)}`, `${esc(t('logOfLimit', LOG_LIMIT))}`
+        + `</div><div class="twl-al-bar"><i style="width:${Math.min(100, peak)}%;background:${pc}"></i>`),
+      card('#60a5fa', t('logTotal'), honNum(sum[0]), other ? esc(t('logOther', honNum(other))) : '&nbsp;'),
+      card(sum[1] ? '#ff8080' : '#8b8b95', t('logErrors'), honNum(sum[1]), esc(sum[2] ? t('logRl', sum[2]) : sum[1] ? '' : t('logNoErr')) || '&nbsp;'),
+    ].join(''));
+
+    const chart = $('.twl-al-chart');
+    if (!on || !sum[0]) setHtml(chart, `<div class="twl-tr-msg">${esc(on ? t('logNoData') : t('logOff'))}</div>`);
+    else {
+      setHtml(chart, `${logBars(series, 'twl-al-svg')}<span class="twl-tr-y" style="top:4px">${honNum(Math.max(...series))}</span>`
+        + `<div class="twl-tr-ax"><span>${esc(t('logAgo', ranges[range]))}</span><span>${esc(t('logNow'))}</span></div>`);
+    }
+
+    const names = t('logFeat');
+    const row = (i, total) => {
+      const v = sum[LOG_HEAD + i];
+      const pct = total ? Math.round((v / total) * 100) : 0;
+      return `<div class="twl-al-row"><span>${esc(names[LOG_FEATS[i]])}</span>`
+        + `<span class="twl-al-bar"><i style="width:${pct}%;background:${LOG_COLOR[i]}"></i></span>`
+        + `<b>${honNum(v)} <small>${pct} %</small></b></div>`;
+    };
+    const torn = [...Array(LOG_TORN).keys()].filter((i) => sum[LOG_HEAD + i]).sort((a, b) => sum[LOG_HEAD + b] - sum[LOG_HEAD + a]);
+    setHtml($('.twl-al-feats'), torn.length ? torn.map((i) => row(i, sum[0])).join('')
+      : `<div class="twl-al-note">${esc(t('logNoData'))}</div>`);
+    const ext = [LOG_TORN, LOG_TORN + 1].filter((i) => sum[LOG_HEAD + i]);
+    setHtml($('.twl-al-ext'), ext.length ? `<div class="twl-sec">${esc(t('logOtherHosts'))}</div>${ext.map((i) => row(i, other)).join('')}` : '');
+
+    const since = new Date(s.since).toLocaleDateString(trLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
+    setHtml($('.twl-al-status'), esc([t('logSince', since), sum[4] ? t('logActive', formatAge(sum[4] * 60)) : ''].filter(Boolean).join(' · ')));
+  }
+  // Menu tile: average of the last 24 h and the hours as small bars. Rebuilt once a minute.
+  function renderLogTile() {
+    if (!trainReady) return;
+    const key = `${logMin()}|${logOn()}|${getLang()}|${GM_getValue('apiLog', {}).since}`;
+    if (key === logState.tileKey) return;
+    logState.tileKey = key;
+    if (!logOn()) {
+      setHtml($('.twl-m-al'), esc(t('logTileOff')));
+      setHtml($('.twl-m-alspark'), '');
+      return;
+    }
+    const { sum, series } = logView('24h');
+    setHtml($('.twl-m-al'), esc(t('logTile', logFmt(logAvg(sum)))));
+    setHtml($('.twl-m-alspark'), sum[0] ? logBars(series, '') : '');
+  }
+  GM_addValueChangeListener('apiLog', (_k, _o, _n, remote) => { if (remote) { logState.tileKey = ''; renderApiLog(); renderMenu(); } });
+
   for (const k of ['trainHistory', 'trainTsHist', 'trainAt', 'trainError']) {
     GM_addValueChangeListener(k, (_k, _o, _n, remote) => { if (remote) { renderTraining(); renderMenu(); } });
   }
@@ -5829,6 +6127,9 @@
     if (tick % 15 === 0 && medalsVisible()) { refreshMedals(false); renderMedals(); }
     if (tick % 30 === 0) refreshTraining(false); // auto sync, whatever page is open
     if (tick % 15 === 0 && trainVisible()) renderTraining(); // keep "x min ago" current
+    if (tick % 60 === 0) logFlush(); // API logging: write the counters about once a minute
+    else if (tick % 10 === 0 && !$('.twl-alog').hidden && !panel.classList.contains('twl-collapsed')) logFlush();
+    if (tick % 10 === 0) renderApiLog();
     if (tick % 15 === 0 && honorsVisible()) { // honors: refetch when due, keep "x min ago" current
       refreshHonors(false);
       renderHonors();
