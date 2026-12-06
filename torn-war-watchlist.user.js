@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn War Watchlist
 // @namespace    torn-war-watchlist
-// @version      2.38.0
+// @version      2.39.0
 // @description  Ranked war watchlist for Torn: players and whole factions, hospital countdown, last-action colors, FF Scouter, chain timer
 // @author       Provadis
 // @homepageURL  https://github.com/Provadis/prvds-torn-tool
@@ -107,6 +107,7 @@
     modTraining: isBool,
     modTf: isBool,
     ffHonorOn: isBool,
+    ffEstOn: isBool,
     ffKey: (v) => typeof v === 'string',
     tsKey: (v) => typeof v === 'string',
     lang: (v) => v === 'de' || v === 'en',
@@ -359,6 +360,8 @@
       modTfTip: 'Ein Tipp öffnet ein passendes Ziel (Attack-Seite oder Profil)',
       modNote: 'Aus = Kachel verschwindet aus dem Menü, keine Abfragen mehr. Gespeicherte Daten bleiben und sind beim Einschalten sofort wieder da.',
       tileFfHonor: 'Pfeil auf Honor-Bars',
+      tileFfEst: 'Est-Spalte (Battle Stats)',
+      ffEstTip: 'Spalte „Est“ mit den geschätzten Battle Stats in Faction-Mitgliederlisten und im Ranked War, farbig nach Fair Fight',
       ffProfileTip: 'Fair Fight und geschätzte Battle Stats unter dem Namen auf Profilseiten',
       ffHonorTip: 'Farbiger Pfeil auf jeder Honor-Bar: links = leicht, rechts = schwer (Chain, Faction, War, Listen …), auf der Bounty-Liste auf den Namensfeldern von Ziel und Lister',
       featNeedsFf: 'Braucht „FF Scouter“ an und einen registrierten FF-Key.',
@@ -704,6 +707,8 @@
       modTfTip: 'One tap opens a matching target (attack page or profile)',
       modNote: 'Off = the tile disappears from the menu and makes no more requests. Stored data stays and is back right away when you switch it on again.',
       tileFfHonor: 'Arrow on honor bars',
+      tileFfEst: 'Est column (battle stats)',
+      ffEstTip: '"Est" column with the estimated battle stats in faction member lists and the ranked war, colored by fair fight',
       ffProfileTip: 'Fair fight and estimated battle stats below the name on profile pages',
       ffHonorTip: 'Colored arrow on every honor bar: left = easy, right = hard (chain, faction, war, lists …); on the bounty list on the name fields of target and lister',
       featNeedsFf: 'Needs "FF Scouter" on and a registered FF key.',
@@ -2194,6 +2199,18 @@
     .twl-ffl-muted { font-style: italic; opacity: .75; }
     .twl-ffl-err { color: #e05050; }
     .twl-ffhon { position: relative; }
+    /* "Est" column: own cell after the level; other columns get a little narrower (like FF Scouter V2 does) */
+    .twl-est-on .twl-est-h, .twl-est-on .twl-est { text-align: center !important; font-weight: bold; }
+    .twl-est-on .twl-est.twl-est-c { color: #111 !important; }
+    .faction-war .twl-est-on .twl-est { float: left; box-sizing: border-box; width: 36px !important; height: 20px; margin: 7px 2px;
+      padding: 0 !important; border-radius: 3px; font-size: 11px; line-height: 20px; }
+    .faction-war .twl-est-on .twl-est-h { width: 40px !important; padding: 0 !important; font-size: 12px; }
+    .faction-war .twl-est-on .level:not(.twl-est):not(.twl-est-h) { width: 29px !important; }
+    .faction-war .twl-est-on .status { width: 50px !important; }
+    .faction-war .twl-est-on .points { width: 38px !important; }
+    .members-list.twl-est-on .twl-est { font-size: 11px; }
+    .members-list.twl-est-on .twl-est.twl-est-c { border-radius: 3px; }
+    .members-list.twl-est-on .table-cell.position { width: 10% !important; }
     .twl-ffarrow { position: absolute; top: 0; z-index: 2; width: 16px; height: 10px; transform: translate(-50%, -40%); line-height: 0; }
     .twl-ffarrow svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .6)); }
   `);
@@ -2363,6 +2380,7 @@
             <button type="button" class="twl-tile" data-act="tile" data-for=".twl-ff-toggle" data-i18n-tip="ffTip"><span class="twl-pill"></span><span class="twl-ic">📊</span><span class="twl-lb">FF Scouter${TAG_BOTH}</span><span class="twl-fd" data-i18n="ffTip"></span><span class="twl-fx"><span class="twl-fchip">GhostRider <b class="twl-fff" style="background:hsl(198, 90%, 65%)">1.40</b></span><span class="twl-fchip">Skelly <b class="twl-fff" style="background:hsl(69, 90%, 65%)">3.75</b></span></span><span class="twl-fsw"></span></button>
             <button type="button" class="twl-tile twl-fsub twl-pc-only" data-act="ff-opt" data-k="ffProfileOn" data-i18n-tip="ffProfileTip"><span class="twl-pill"></span><span class="twl-ic">👤</span><span class="twl-lb"><span data-i18n="tileFfProfile"></span>${TAG_PC}</span><span class="twl-fd" data-i18n="ffProfileTip"></span><span class="twl-fx"><span class="twl-fchip">FF <b class="twl-fff" style="background:hsl(87, 90%, 65%)">3.42</b> BS <b class="twl-fff" style="background:#e8e8ec">~1.24b</b></span></span><span class="twl-fsw"></span></button>
             <button type="button" class="twl-tile twl-fsub twl-pc-only" data-act="ff-opt" data-k="ffHonorOn" data-i18n-tip="ffHonorTip"><span class="twl-pill"></span><span class="twl-ic">🏷</span><span class="twl-lb"><span data-i18n="tileFfHonor"></span>${TAG_PC}</span><span class="twl-fd" data-i18n="ffHonorTip"></span><span class="twl-fx"><span class="twl-fhb">PumpkinKing<i style="left:10%;border-top-color:hsl(204, 90%, 65%)"></i></span><span class="twl-fhb">Skelly<i style="left:83%;border-top-color:hsl(0, 90%, 65%)"></i></span></span><span class="twl-fsw"></span></button>
+            <button type="button" class="twl-tile twl-fsub twl-pc-only" data-act="ff-opt" data-k="ffEstOn" data-i18n-tip="ffEstTip"><span class="twl-pill"></span><span class="twl-ic">📋</span><span class="twl-lb"><span data-i18n="tileFfEst"></span>${TAG_PC}</span><span class="twl-fd" data-i18n="ffEstTip"></span><span class="twl-fx"><span class="twl-fchip">Lvl 77 · Est <b class="twl-fff" style="background:hsl(87, 90%, 65%)">1.15b</b></span><span class="twl-fchip">Lvl 56 · Est <b class="twl-fff" style="background:hsl(198, 90%, 65%)">626m</b></span></span><span class="twl-fsw"></span></button>
             <div class="twl-fneed twl-pc-only" data-i18n="featNeedsFf"></div>
             <button type="button" class="twl-tile" data-act="tile" data-for=".twl-hits-toggle" data-i18n-tip="hitsTip"><span class="twl-pill"></span><span class="twl-ic">🎯</span><span class="twl-lb">Today's Hits${TAG_BOTH}</span><span class="twl-fd" data-i18n="hitsTip"></span><span class="twl-fx"><span class="twl-fchip twl-fx-hits"></span></span><span class="twl-fsw"></span></button>
             <button type="button" class="twl-tile" data-act="tile" data-for=".twl-sound-toggle" data-i18n-tip="soundTitle"><span class="twl-pill"></span><span class="twl-ic">💣</span><span class="twl-lb"><span data-i18n="tileSound"></span>${TAG_BOTH}</span><span class="twl-fd" data-i18n="soundTitle"></span><span class="twl-fx"><span class="twl-fchip">🔊 <span data-i18n="exSound"></span></span></span><span class="twl-fsw"></span></button>
@@ -3873,8 +3891,22 @@
   // Colored arrow on every honor bar: position = difficulty (left easy, right hard), color = the
   // watchlist's FF color. Missing players are fetched in one batched request (max 100 per request).
   let honorFetchAt = 0;
+  // Honor bar arrows + "Est" column; both collect missing players for one shared, batched request
   function decorateHonorBars() {
     if (IS_TOUCH) return; // mobile stays exactly as before
+    const cache = getFfCache();
+    const now = Math.floor(Date.now() / 1000);
+    const missing = new Set();
+    honorArrows(cache, now, missing);
+    estColumns(cache, now, missing);
+    const gap = GM_getValue('ffError', '') ? HONOR_ERR_GAP_MS : HONOR_FETCH_GAP_MS;
+    if (missing.size && !ffLoading && Date.now() - honorFetchAt > gap) {
+      honorFetchAt = Date.now();
+      refreshFF([...missing].slice(0, FF_CHUNK)).then(decorateHonorBars).catch(() => {});
+    }
+  }
+
+  function honorArrows(cache, now, missing) {
     if (!ffHonorOn() || !getFfKey()) {
       for (const a of document.querySelectorAll('.twl-ffarrow')) a.remove();
       for (const b of document.querySelectorAll('.twl-ffhon')) b.classList.remove('twl-ffhon');
@@ -3883,10 +3915,6 @@
     // Honor bars, plus the name fields of target and lister on the bounty list (plain links, no honor bars there;
     // anonymous listers have no link and are skipped)
     const bars = document.querySelectorAll('.honor-text-wrap, .bounties-list .target, .bounties-list .listed');
-    if (!bars.length) return;
-    const cache = getFfCache();
-    const now = Math.floor(Date.now() / 1000);
-    const missing = new Set();
     let n = 0;
     for (const bar of bars) {
       if (panel.contains(bar)) continue;
@@ -3914,10 +3942,62 @@
       arrow.style.left = `calc(8px + ${ffPct(Number(d.ff)).toFixed(1)} * (100% - 16px) / 100)`;
       arrow.innerHTML = `<svg viewBox="0 0 20 13" aria-hidden="true"><path d="M1,1 H19 L10,12 Z" fill="${f.color}" stroke="#000" stroke-width="1.3"/></svg>`;
     }
-    const gap = GM_getValue('ffError', '') ? HONOR_ERR_GAP_MS : HONOR_FETCH_GAP_MS;
-    if (missing.size && !ffLoading && Date.now() - honorFetchAt > gap) {
-      honorFetchAt = Date.now();
-      refreshFF([...missing].slice(0, FF_CHUNK)).then(decorateHonorBars).catch(() => {});
+  }
+
+  // "Est" column (PC): FF Scouter's battle stats estimate after the level, colored by fair fight.
+  // Faction member lists (factions.php, .members-list) and both ranked war lists (.faction-war).
+  // Lists where FF Scouter V2 already shows its own FF/Est column are left alone.
+  const ffEstOn = () => !IS_TOUCH && ffEnabled() && GM_getValue('ffEstOn', false);
+  function estColumns(cache, now, missing) {
+    const on = ffEstOn() && !!getFfKey();
+    const lists = [...document.querySelectorAll('.faction-war .enemy-faction, .faction-war .your-faction'),
+      ...[...document.querySelectorAll('.members-list')].filter((l) => !l.closest('.faction-war'))];
+    for (const list of lists) {
+      if (!on || list.querySelector('.ffscouter-header')) {
+        if (list.classList.contains('twl-est-on')) {
+          list.classList.remove('twl-est-on');
+          for (const el of list.querySelectorAll('.twl-est-h, .twl-est')) el.remove();
+        }
+        continue;
+      }
+      const war = !!list.closest('.faction-war');
+      const hdrLvl = list.querySelector(war ? '.white-grad > .level:not(.twl-est-h)' : '.table-header > .lvl:not(.twl-est-h)');
+      if (!hdrLvl) continue;
+      list.classList.add('twl-est-on');
+      if (!list.querySelector('.twl-est-h')) {
+        const h = document.createElement(war ? 'div' : 'li');
+        h.className = war ? 'left level twl-est-h' : 'table-cell lvl torn-divider divider-vertical twl-est-h';
+        h.textContent = 'Est';
+        hdrLvl.after(h);
+      }
+      for (const row of list.querySelectorAll(war ? 'li.enemy, li.your' : '.table-body > .table-row')) {
+        let lvl = null;
+        let cell = null;
+        for (const c of row.children) {
+          if (c.classList.contains('twl-est')) cell = c;
+          else if (!lvl && c.classList.contains(war ? 'level' : 'lvl')) lvl = c;
+        }
+        const link = row.querySelector('a[href*="profiles.php?XID="]');
+        const id = link ? honorBarId(link) : null;
+        if (!id || !lvl) continue;
+        const d = cache[id];
+        if (!d || Date.now() - d.fetched > FF_MAX_AGE_MS) missing.add(id);
+        if (!cell) {
+          cell = document.createElement('div');
+          cell.className = war ? 'left level twl-est' : 'table-cell lvl twl-est';
+          lvl.after(cell);
+        }
+        const f = d ? ffInfo(d, now) : null;
+        const txt = !d ? '…' : d.bs || '–';
+        const bg = f && f.color && d.bs ? f.color : '';
+        const k = `${id}|${txt}|${bg}`;
+        if (cell.dataset.k === k) continue; // React may reuse a row for another player
+        cell.dataset.k = k;
+        cell.textContent = txt;
+        cell.style.background = bg;
+        cell.classList.toggle('twl-est-c', !!bg);
+        cell.title = f && f.color ? f.title : '';
+      }
     }
   }
 
@@ -4689,10 +4769,10 @@
   // second (timer, rows); reacting to them would re-measure the header constantly (iOS jank).
   const ownNode = (n) => panel.contains(n) || headerBtn.contains(n) || headerTimer.contains(n)
     || (n.id && n.id.startsWith('twl-'))
-    || (n.nodeType === 1 && !!n.closest('.twl-ffline, .twl-ffarrow'));
+    || (n.nodeType === 1 && !!n.closest('.twl-ffline, .twl-ffarrow, .twl-est, .twl-est-h'));
   new MutationObserver((muts) => {
     // own FF line / arrows being added or removed (target is Torn's element) don't count either
-    const ownFf = (m) => [...m.addedNodes, ...m.removedNodes].every((x) => x.nodeType === 1 && x.matches('.twl-ffline, .twl-ffarrow'))
+    const ownFf = (m) => [...m.addedNodes, ...m.removedNodes].every((x) => x.nodeType === 1 && x.matches('.twl-ffline, .twl-ffarrow, .twl-est, .twl-est-h'))
       && m.addedNodes.length + m.removedNodes.length > 0;
     if (muts.every((m) => ownNode(m.target) || ownFf(m))) return;
     if (warTimer) return;
@@ -4721,6 +4801,7 @@
   }
   GM_addValueChangeListener('ffProfileOn', (_k, _o, _n, remote) => { if (remote) { syncGrid(); decorateProfileFf(); } });
   GM_addValueChangeListener('ffHonorOn', (_k, _o, _n, remote) => { if (remote) { syncGrid(); decorateHonorBars(); } });
+  GM_addValueChangeListener('ffEstOn', (_k, _o, _n, remote) => { if (remote) { syncGrid(); decorateHonorBars(); } });
   GM_addValueChangeListener('lang', (_k, _o, _n, remote) => { if (remote) { applyLang(); render(); } });
   GM_addValueChangeListener('view', (_k, _o, _n, remote) => { if (remote) { viewSelect.value = getView(); render(); } });
   GM_addValueChangeListener('soundVol', (_k, _o, n, remote) => {
