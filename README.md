@@ -245,7 +245,7 @@ Shows every player's **fair fight score** from [ffscouter.com](https://ffscouter
 
 **On Torn's pages (PC only, both off by default):** two switches below FF Scouter in ⚙ → Features.
 - **👤 Profile line:** below the name on a profile: `Fair Fight 3.42 · moderate` in its color and FF Scouter's **battle stats estimate** (`~ 1.24b`), plus the age if the estimate is older than 14 days. One request for that player, then cached.
-- **🏷 Arrow on honor bars:** a small colored arrow on top of every honor bar (chain, faction, war, lists, …). Left = easy, right = hard: FF 1–2 in the left third, 2–4 in the middle, 4–8 in the right third. The players of a page are loaded in **one** request (up to 100), at most every 10 s, and cached for 30 minutes.
+- **🏷 Arrow on honor bars:** a small colored arrow on top of every honor bar (chain, faction, war, lists, …). On the bounty list (no honor bars there) the name fields of the target and of the lister ("Listed by") get the same arrow. Left = easy, right = hard: FF 1–2 in the left third, 2–4 in the middle, 4–8 in the right third. The players of a page are loaded in **one** request (up to 100), at most every 10 s, and cached for 30 minutes.
 - If the FF Scouter V2 script is installed too, the tool leaves the bars and profiles it already marks alone, so nothing shows twice.
 
 > The profile line and honor bar arrows are inspired by [FF Scouter V2](https://greasyfork.org/scripts/535292) by xentac, MAVRI, rDacted, Weav3r and Glasnost (GPLv3). Independent implementation, no code copied.

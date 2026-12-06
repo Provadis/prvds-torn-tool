@@ -344,7 +344,7 @@
       tileFfProfile: 'Profil-Zeile',
       tileFfHonor: 'Pfeil auf Honor-Bars',
       ffProfileTip: 'Fair Fight und geschätzte Battle Stats unter dem Namen auf Profilseiten',
-      ffHonorTip: 'Farbiger Pfeil auf jeder Honor-Bar: links = leicht, rechts = schwer (Chain, Faction, War, Listen …)',
+      ffHonorTip: 'Farbiger Pfeil auf jeder Honor-Bar: links = leicht, rechts = schwer (Chain, Faction, War, Listen …), auf der Bounty-Liste auf den Namensfeldern von Ziel und Lister',
       featNeedsFf: 'Braucht „FF Scouter“ an und einen registrierten FF-Key.',
       exSound: 'Piep ab 1:30 → schneller ab 0:30 → 💥 bei 0',
       exNyan: 'nur Deko',
@@ -682,7 +682,7 @@
       tileFfProfile: 'Profile line',
       tileFfHonor: 'Arrow on honor bars',
       ffProfileTip: 'Fair fight and estimated battle stats below the name on profile pages',
-      ffHonorTip: 'Colored arrow on every honor bar: left = easy, right = hard (chain, faction, war, lists …)',
+      ffHonorTip: 'Colored arrow on every honor bar: left = easy, right = hard (chain, faction, war, lists …); on the bounty list on the name fields of target and lister',
       featNeedsFf: 'Needs "FF Scouter" on and a registered FF key.',
       exSound: 'beep from 1:30 → faster from 0:30 → 💥 at 0',
       exNyan: 'just decoration',
@@ -3829,7 +3829,9 @@
       for (const b of document.querySelectorAll('.twl-ffhon')) b.classList.remove('twl-ffhon');
       return;
     }
-    const bars = document.querySelectorAll('.honor-text-wrap');
+    // Honor bars, plus the name fields of target and lister on the bounty list (plain links, no honor bars there;
+    // anonymous listers have no link and are skipped)
+    const bars = document.querySelectorAll('.honor-text-wrap, .bounties-list .target, .bounties-list .listed');
     if (!bars.length) return;
     const cache = getFfCache();
     const now = Math.floor(Date.now() / 1000);
