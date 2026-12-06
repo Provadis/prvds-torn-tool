@@ -4,7 +4,7 @@
 
 **Keep an eye on your ranked war targets: who is online, who is in hospital, how strong they are and how much time the chain has left – all in one small panel right inside Torn. On the PC and on your iPhone.**
 
-[![Version](https://img.shields.io/badge/version-2.40.0-ff7518?style=for-the-badge)](https://raw.githubusercontent.com/Provadis/prvds-torn-tool/main/torn-war-watchlist.user.js)
+[![Version](https://img.shields.io/badge/version-2.41.0-ff7518?style=for-the-badge)](https://raw.githubusercontent.com/Provadis/prvds-torn-tool/main/torn-war-watchlist.user.js)
 [![Tampermonkey](https://img.shields.io/badge/Tampermonkey-Userscript-00485B?style=for-the-badge&logo=tampermonkey&logoColor=white)](https://www.tampermonkey.net/)
 [![Language](https://img.shields.io/badge/UI-EN%20%7C%20DE-1b1b1f?style=for-the-badge)](#-features)
 [![License](https://img.shields.io/badge/license-MIT-2ea44f?style=for-the-badge)](LICENSE)
@@ -526,6 +526,7 @@ The script restores its browser backup automatically. If something is still miss
 
 | Version | What's new |
 |---|---|
+| **2.41.0** | **Collapsible settings sections:** click *Menu tiles* or *Features* in the settings to fold or unfold the section. The state is remembered (and included in export/backup). Also fixes folds staying shut-height when the same element is reopened |
 | **2.40.0** | **Est column can sort:** click *Est* = strongest first, click again = weakest first, players without an estimate last. Clicking one of Torn's own columns hands sorting back to Torn. In the ranked war both sides sort together |
 | **2.39.0** | **Est column (PC, opt-in):** FF Scouter's battle stats estimate as its own column after the level in faction member lists and both ranked war lists, colored by fair fight. Same batched request as the honor bar arrows; lists where FF Scouter V2 already shows its column are left alone |
 | **2.38.0** | **Menu tiles can be switched off** (⚙ → Menu tiles): Watchlist, Honors, Medals, Training and Target Finder. Off = the tile disappears and makes no more requests; stored data stays and is back right away when switched on again. API Logging, Copy HTML and Settings always stay, at the end of the menu. On the PC, every switch in the settings list shows where it works (**PC** / **Mobile**) |
