@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn War Watchlist
 // @namespace    torn-war-watchlist
-// @version      2.39.0
+// @version      2.40.0
 // @description  Ranked war watchlist for Torn: players and whole factions, hospital countdown, last-action colors, FF Scouter, chain timer
 // @author       Provadis
 // @homepageURL  https://github.com/Provadis/prvds-torn-tool
@@ -361,6 +361,7 @@
       modNote: 'Aus = Kachel verschwindet aus dem Menü, keine Abfragen mehr. Gespeicherte Daten bleiben und sind beim Einschalten sofort wieder da.',
       tileFfHonor: 'Pfeil auf Honor-Bars',
       tileFfEst: 'Est-Spalte (Battle Stats)',
+      estSortTip: 'Klick: nach geschätzten Battle Stats sortieren (stärkste zuerst, nochmal = schwächste zuerst). Klick auf eine andere Spalte: wieder Torns Sortierung.',
       ffEstTip: 'Spalte „Est“ mit den geschätzten Battle Stats in Faction-Mitgliederlisten und im Ranked War, farbig nach Fair Fight',
       ffProfileTip: 'Fair Fight und geschätzte Battle Stats unter dem Namen auf Profilseiten',
       ffHonorTip: 'Farbiger Pfeil auf jeder Honor-Bar: links = leicht, rechts = schwer (Chain, Faction, War, Listen …), auf der Bounty-Liste auf den Namensfeldern von Ziel und Lister',
@@ -708,6 +709,7 @@
       modNote: 'Off = the tile disappears from the menu and makes no more requests. Stored data stays and is back right away when you switch it on again.',
       tileFfHonor: 'Arrow on honor bars',
       tileFfEst: 'Est column (battle stats)',
+      estSortTip: 'Click: sort by estimated battle stats (strongest first, again = weakest first). Click another column: back to Torn\'s sorting.',
       ffEstTip: '"Est" column with the estimated battle stats in faction member lists and the ranked war, colored by fair fight',
       ffProfileTip: 'Fair fight and estimated battle stats below the name on profile pages',
       ffHonorTip: 'Colored arrow on every honor bar: left = easy, right = hard (chain, faction, war, lists …); on the bounty list on the name fields of target and lister',
@@ -2204,6 +2206,7 @@
     .twl-est-on .twl-est.twl-est-c { color: #111 !important; }
     .faction-war .twl-est-on .twl-est { float: left; box-sizing: border-box; width: 36px !important; height: 20px; margin: 7px 2px;
       padding: 0 !important; border-radius: 3px; font-size: 11px; line-height: 20px; }
+    .twl-est-on .twl-est-h { cursor: pointer; white-space: nowrap; }
     .faction-war .twl-est-on .twl-est-h { width: 40px !important; padding: 0 !important; font-size: 12px; }
     .faction-war .twl-est-on .level:not(.twl-est):not(.twl-est-h) { width: 29px !important; }
     .faction-war .twl-est-on .status { width: 50px !important; }
@@ -3948,6 +3951,49 @@
   // Faction member lists (factions.php, .members-list) and both ranked war lists (.faction-war).
   // Lists where FF Scouter V2 already shows its own FF/Est column are left alone.
   const ffEstOn = () => !IS_TOUCH && ffEnabled() && GM_getValue('ffEstOn', false);
+  // Sorting by "Est": click the header = strongest first, click again = weakest first. Clicking one of
+  // Torn's own column headers hands sorting back to Torn. Per list kind, only for this page view.
+  const estSort = { war: 0, fac: 0 }; // 0 = Torn's order, 1 = descending, -1 = ascending
+  const parseBs = (v) => {
+    const m = /^([\d.]+)\s*([kmbtq]?)$/i.exec(String(v || '').trim());
+    return m ? parseFloat(m[1]) * { '': 1, k: 1e3, m: 1e6, b: 1e9, t: 1e12, q: 1e15 }[m[2].toLowerCase()] : -1;
+  };
+  function sortEstRows(rows, dir) {
+    if (rows.length < 2) return;
+    const box = rows[0].parentElement;
+    const val = (r) => {
+      for (const c of r.children) if (c.classList.contains('twl-est')) return Number(c.dataset.v);
+      return -1;
+    };
+    const sorted = rows.map((r, i) => ({ r, i, v: val(r) }))
+      .sort((a, b) => ((a.v < 0) - (b.v < 0)) || (b.v - a.v) * dir || a.i - b.i) // players without data last
+      .map((x) => x.r);
+    if (sorted.every((r, i) => r === rows[i])) return; // already in order: no DOM writes
+    const set = new Set(rows);
+    for (const r of sorted) {
+      const extras = []; // rows other scripts put below a player (e.g. TornTools) move along
+      for (let n = r.nextElementSibling; n && !set.has(n); n = n.nextElementSibling) if (/(^|\s)tt-/.test(n.className)) extras.push(n);
+      box.appendChild(r);
+      for (const e of extras) box.appendChild(e);
+    }
+  }
+  if (!IS_TOUCH) {
+    document.addEventListener('click', (ev) => {
+      const el = ev.target instanceof Element ? ev.target : null;
+      if (!el) return;
+      const h = el.closest('.twl-est-h');
+      const kind = (x) => (x.closest('.faction-war') ? 'war' : 'fac');
+      if (h) {
+        ev.preventDefault();
+        ev.stopPropagation(); // capture phase: Torn's own header sorting doesn't see this click
+        estSort[kind(h)] = estSort[kind(h)] === 1 ? -1 : 1;
+        decorateHonorBars();
+        return;
+      }
+      const own = el.closest('.twl-est-on .white-grad > *, .twl-est-on .table-header > *');
+      if (own) { estSort[kind(own)] = 0; decorateHonorBars(); }
+    }, true);
+  }
   function estColumns(cache, now, missing) {
     const on = ffEstOn() && !!getFfKey();
     const lists = [...document.querySelectorAll('.faction-war .enemy-faction, .faction-war .your-faction'),
@@ -3964,13 +4010,18 @@
       const hdrLvl = list.querySelector(war ? '.white-grad > .level:not(.twl-est-h)' : '.table-header > .lvl:not(.twl-est-h)');
       if (!hdrLvl) continue;
       list.classList.add('twl-est-on');
-      if (!list.querySelector('.twl-est-h')) {
-        const h = document.createElement(war ? 'div' : 'li');
+      let h = list.querySelector('.twl-est-h');
+      if (!h) {
+        h = document.createElement(war ? 'div' : 'li');
         h.className = war ? 'left level twl-est-h' : 'table-cell lvl torn-divider divider-vertical twl-est-h';
-        h.textContent = 'Est';
         hdrLvl.after(h);
       }
-      for (const row of list.querySelectorAll(war ? 'li.enemy, li.your' : '.table-body > .table-row')) {
+      const dir = estSort[war ? 'war' : 'fac'];
+      const label = dir === 1 ? 'Est ▼' : dir === -1 ? 'Est ▲' : 'Est';
+      if (h.textContent !== label) h.textContent = label;
+      h.title = t('estSortTip');
+      const rows = [...list.querySelectorAll(war ? 'li.enemy, li.your' : '.table-body > .table-row')];
+      for (const row of rows) {
         let lvl = null;
         let cell = null;
         for (const c of row.children) {
@@ -3993,11 +4044,13 @@
         const k = `${id}|${txt}|${bg}`;
         if (cell.dataset.k === k) continue; // React may reuse a row for another player
         cell.dataset.k = k;
+        cell.dataset.v = String(d ? parseBs(d.bs) : -1);
         cell.textContent = txt;
         cell.style.background = bg;
         cell.classList.toggle('twl-est-c', !!bg);
         cell.title = f && f.color ? f.title : '';
       }
+      if (dir) sortEstRows(rows, dir);
     }
   }
 
