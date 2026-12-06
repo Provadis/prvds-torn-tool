@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn War Watchlist
 // @namespace    torn-war-watchlist
-// @version      2.42.1
+// @version      2.42.2
 // @description  Ranked war watchlist for Torn: players and whole factions, hospital countdown, last-action colors, FF Scouter, chain timer
 // @author       Provadis
 // @homepageURL  https://github.com/Provadis/prvds-torn-tool
@@ -2212,8 +2212,11 @@
     /* "Est" column: own cell after the level; other columns get a little narrower (like FF Scouter V2 does) */
     .twl-est-on .twl-est-h, .twl-est-on .twl-est { text-align: center !important; font-weight: bold; }
     .twl-est-on .twl-est.twl-est-c { color: #111 !important; }
-    .faction-war .twl-est-on .twl-est { float: left; box-sizing: border-box; width: 36px !important; height: 20px; margin: 7px 2px;
-      padding: 0 !important; border-radius: 3px; font-size: 11px; line-height: 20px; }
+    .faction-war .twl-est-on .twl-est { float: left; box-sizing: border-box; width: 40px !important; padding-left: 0 !important;
+      padding-right: 0 !important; font-size: 11px; }
+    .twl-est-v { display: inline-block; box-sizing: border-box; min-width: 36px; padding: 0 2px; border-radius: 3px; color: #111;
+      line-height: 18px; vertical-align: middle; }
+    .faction-war .twl-est-on .members-list > li::after { content: ''; display: block; clear: both; }
     .twl-est-on .twl-est-h { cursor: pointer; white-space: nowrap; }
     .twl-est-dir { font-size: 8px; margin-left: 2px; vertical-align: 1px; }
     html.twl-tdoc .members-list.twl-est-on .twl-est-h { padding-left: 0 !important; padding-right: 0 !important; overflow: hidden; }
@@ -4106,6 +4109,18 @@
       }
       if (!IS_TOUCH) h.title = t('estSortTip'); // on iOS a tapped tooltip stays open
       const rows = [...list.querySelectorAll(war ? 'li.enemy, li.your' : '.table-body > .table-row')];
+      if (war) {
+        // Torn's "Total" row (no player) gets an empty cell too, or the next rows float up beside it
+        for (const li of list.querySelectorAll('ul[class*="members-list"] > li:not(.enemy):not(.your)')) {
+          const lv = li.querySelector(':scope > .level:not(.twl-est)');
+          if (lv && !li.querySelector(':scope > .twl-est')) {
+            const blank = document.createElement('div');
+            blank.className = 'left level twl-est';
+            blank.dataset.v = '-1';
+            lv.after(blank);
+          }
+        }
+      }
       for (const row of rows) {
         let lvl = null;
         let cell = null;
@@ -4130,9 +4145,15 @@
         if (cell.dataset.k === k) continue; // React may reuse a row for another player
         cell.dataset.k = k;
         cell.dataset.v = String(d ? parseBs(d.bs) : -1);
-        cell.textContent = txt;
-        cell.style.background = bg;
-        cell.classList.toggle('twl-est-c', !!bg);
+        if (war) {
+          // War lists: the colored box is an inner span, so the cell itself keeps Torn's own cell
+          // layout (height, padding) like the level next to it – on the PC and on the phone
+          cell.innerHTML = bg ? `<span class="twl-est-v" style="background:${bg}">${esc(txt)}</span>` : esc(txt);
+        } else {
+          cell.textContent = txt;
+          cell.style.background = bg;
+          cell.classList.toggle('twl-est-c', !!bg);
+        }
         cell.title = f && f.color ? f.title : '';
       }
       if (dir) sortEstRows(rows, dir);
