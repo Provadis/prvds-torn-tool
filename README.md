@@ -4,7 +4,7 @@
 
 **Keep an eye on your ranked war targets: who is online, who is in hospital, how strong they are and how much time the chain has left – all in one small panel right inside Torn. On the PC and on your iPhone.**
 
-[![Version](https://img.shields.io/badge/version-2.36.0-ff7518?style=for-the-badge)](https://raw.githubusercontent.com/Provadis/prvds-torn-tool/main/torn-war-watchlist.user.js)
+[![Version](https://img.shields.io/badge/version-2.37.0-ff7518?style=for-the-badge)](https://raw.githubusercontent.com/Provadis/prvds-torn-tool/main/torn-war-watchlist.user.js)
 [![Tampermonkey](https://img.shields.io/badge/Tampermonkey-Userscript-00485B?style=for-the-badge&logo=tampermonkey&logoColor=white)](https://www.tampermonkey.net/)
 [![Language](https://img.shields.io/badge/UI-EN%20%7C%20DE-1b1b1f?style=for-the-badge)](#-features)
 [![License](https://img.shields.io/badge/license-MIT-2ea44f?style=for-the-badge)](LICENSE)
@@ -56,7 +56,7 @@ Hospital and jail time left, traveling, abroad – attackable players on top.
 <td valign="top">
 
 **📊 FF Scouter**<br>
-Fair fight score next to every player, colored from blue (easy) to red (hard).
+Fair fight score next to every player, colored from blue (easy) to red (hard). On the PC optionally also on Torn's pages: FF + battle stats on profiles and an arrow on every honor bar.
 
 </td>
 <td valign="top">
@@ -243,6 +243,13 @@ Shows every player's **fair fight score** from [ffscouter.com](https://ffscouter
 - **Requests:** up to 100 players per call, cached for 30 minutes.
 - **🔄 Reload FF** (⚙ → FF Scouter) clears that cache and fetches all scores right away – handy after the gym, since FF depends on your own stats too.
 
+**On Torn's pages (PC only, both off by default):** two switches below FF Scouter in ⚙ → Features.
+- **👤 Profile line:** below the name on a profile: `Fair Fight 3.42 · moderate` in its color and FF Scouter's **battle stats estimate** (`~ 1.24b`), plus the age if the estimate is older than 14 days. One request for that player, then cached.
+- **🏷 Arrow on honor bars:** a small colored arrow on top of every honor bar (chain, faction, war, lists, …). On the bounty list (no honor bars there) the name fields of the target and of the lister ("Listed by") get the same arrow. Left = easy, right = hard: FF 1–2 in the left third, 2–4 in the middle, 4–8 in the right third. The players of a page are loaded in **one** request (up to 100), at most every 10 s, and cached for 30 minutes.
+- If the FF Scouter V2 script is installed too, the tool leaves the bars and profiles it already marks alone, so nothing shows twice.
+
+> The profile line and honor bar arrows are inspired by [FF Scouter V2](https://greasyfork.org/scripts/535292) by xentac, MAVRI, rDacted, Weav3r and Glasnost (GPLv3). Independent implementation, no code copied.
+
 </details>
 
 <details>
@@ -384,7 +391,7 @@ The current rate is shown **bottom right in the panel** (e.g. „≈ 4 requests/
 More ways the script saves calls:
 - With several Torn tabs open, **only one tab** makes requests; the others get the data via the shared storage.
 - ⏸ pauses all requests.
-- FF Scouter requests go to ffscouter.com and don't count against Torn's limit. The target finder (FFScouter source) makes at most 1 request per tap, usually none (cached for an hour).
+- FF Scouter requests go to ffscouter.com and don't count against Torn's limit. The target finder (FFScouter source) makes at most 1 request per tap, usually none (cached for an hour). The honor bar arrows (PC, opt-in) load the players of a page in one request, at most every 10 s.
 
 ---
 
@@ -451,7 +458,7 @@ How this script uses your Torn API key, following [Torn's API ToS guidelines](ht
 </details>
 
 **Integrations:**
-- **FF Scouter: opt-in, off by default.** When you switch it on, your FF Scouter key goes to `ffscouter.com` together with the IDs of the players shown in the panel, to fetch fair-fight estimates. If you didn't set a separate FF key, that's your watchlist key. With the target finder on *FFScouter*, a tap on its tile also sends the key and your filters (FF range, level range, inactive, factionless) to `ffscouter.com/api/v1/get-targets`, at most once per tap. FF Scouter's own terms apply, see [ffscouter.com](https://ffscouter.com).
+- **FF Scouter: opt-in, off by default.** When you switch it on, your FF Scouter key goes to `ffscouter.com` together with the IDs of the players shown in the panel, to fetch fair-fight estimates. If you didn't set a separate FF key, that's your watchlist key. With the target finder on *FFScouter*, a tap on its tile also sends the key and your filters (FF range, level range, inactive, factionless) to `ffscouter.com/api/v1/get-targets`, at most once per tap. On the PC, the optional profile line and honor bar arrows send the key and the IDs of the player whose profile you open, or of the players whose honor bars are on the page, to the same `get-stats` endpoint. FF Scouter's own terms apply, see [ffscouter.com](https://ffscouter.com).
 - **TornStats: opt-in, off by default.** When you enter a TornStats key (⚙ → 📈 TornStats key), the training page gets your battle stats from TornStats instead of Torn: at each sync it calls `www.tornstats.com/api/v2/{key}/battlestats/record` (TornStats stores your current stats) and `…/battlestats/graph` (its history of the last ~3 months). Only your TornStats key is sent, nothing else. Without a key nothing goes to TornStats. TornStats' own terms apply, see [tornstats.com](https://www.tornstats.com).
 - **Update check: GitHub, no key.** Only when you press *Check for updates* does the script ask `api.github.com` / `raw.githubusercontent.com` for the newest version. No key and no game data are sent.
 
@@ -518,6 +525,7 @@ The script restores its browser backup automatically. If something is still miss
 
 | Version | What's new |
 |---|---|
+| **2.37.0** | **FF Scouter on Torn's pages (PC):** fair fight + battle stats estimate below the name on profiles, and a colored arrow on every honor bar (left = easy, right = hard). Both opt-in, off by default, skipped where FF Scouter V2 already shows its data. ⚙ → Features is now a list on the PC with a short description and a small example per switch (iPhone unchanged) |
 | **2.36.0** | New **📈 API Logging** page in the start menu: average requests per minute, the busiest minute next to Torn's 100/min limit, errors, a graph and a breakdown by feature, for 1 h up to 90 days. Stores only counters (max. ≈ 15 KB), can be switched off and reset. No extra requests |
 | **2.35.0** | The player action menu (⚔ attack, 👤 profile, 📋 copy, 📝 note, 🎃 Halloween, ✕ remove) now also opens in the **list view**: long press on a row (touch) or right click on the row next to the name (PC; right click on the name keeps the browser's menu) |
 | **2.34.0** | 📄 **Copy HTML** tile in the start menu: copies the current page's HTML to the clipboard (without scripts, styles and the panel), handy when building new features. No requests |
@@ -594,7 +602,7 @@ The script restores its browser backup automatically. If something is still miss
 **Torn War Watchlist** ist ein Tampermonkey-Userscript für Ranked Wars in [Torn City](https://www.torn.com). Es zeigt ein kompaktes Panel mit deinen Gegnern:
 - **Zeilenfarbe nach Last Action:** grün über 15 min, orange 10–15 min, rot unter 10 min.
 - **Status:** Hospital-/Jail-Countdown, unterwegs, im Ausland.
-- **FF-Scouter-Werte.**
+- **FF-Scouter-Werte.** Am PC optional auch auf Torn-Seiten: Fair Fight + Battle Stats unter dem Namen im Profil und ein farbiger Pfeil auf jeder Honor-Bar (links leicht, rechts schwer). Beides standardmäßig aus.
 - **Chain-Timer:** große Anzeige mit rotem Alarm (optional mit Bomben-Sound) unter 1:30.
 - **Zähler für die heutigen Hits.**
 - **Notizen und Halloween-Watchlist:** zu jedem Spieler auf der Watchlist eine kurze Notiz (📝), dazu eine eigene 🎃 Halloween-Watchlist zum Umschalten über dem ID-Feld. Auf dem Profil: Spieler auf die Watchlist, Spieler + Halloween-Watchlist oder seine Faction.
