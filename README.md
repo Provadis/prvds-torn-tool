@@ -4,7 +4,7 @@
 
 **Keep an eye on your ranked war targets: who is online, who is in hospital, how strong they are and how much time the chain has left – all in one small panel right inside Torn. On the PC and on your iPhone.**
 
-[![Version](https://img.shields.io/badge/version-2.38.0-ff7518?style=for-the-badge)](https://raw.githubusercontent.com/Provadis/prvds-torn-tool/main/torn-war-watchlist.user.js)
+[![Version](https://img.shields.io/badge/version-2.39.0-ff7518?style=for-the-badge)](https://raw.githubusercontent.com/Provadis/prvds-torn-tool/main/torn-war-watchlist.user.js)
 [![Tampermonkey](https://img.shields.io/badge/Tampermonkey-Userscript-00485B?style=for-the-badge&logo=tampermonkey&logoColor=white)](https://www.tampermonkey.net/)
 [![Language](https://img.shields.io/badge/UI-EN%20%7C%20DE-1b1b1f?style=for-the-badge)](#-features)
 [![License](https://img.shields.io/badge/license-MIT-2ea44f?style=for-the-badge)](LICENSE)
@@ -243,9 +243,10 @@ Shows every player's **fair fight score** from [ffscouter.com](https://ffscouter
 - **Requests:** up to 100 players per call, cached for 30 minutes.
 - **🔄 Reload FF** (⚙ → FF Scouter) clears that cache and fetches all scores right away – handy after the gym, since FF depends on your own stats too.
 
-**On Torn's pages (PC only, both off by default):** two switches below FF Scouter in ⚙ → Features.
+**On Torn's pages (PC only, all off by default):** three switches below FF Scouter in ⚙ → Features.
 - **👤 Profile line:** below the name on a profile: `Fair Fight 3.42 · moderate` in its color and FF Scouter's **battle stats estimate** (`~ 1.24b`), plus the age if the estimate is older than 14 days. One request for that player, then cached.
 - **🏷 Arrow on honor bars:** a small colored arrow on top of every honor bar (chain, faction, war, lists, …). On the bounty list (no honor bars there) the name fields of the target and of the lister ("Listed by") get the same arrow. Left = easy, right = hard: FF 1–2 in the left third, 2–4 in the middle, 4–8 in the right third. The players of a page are loaded in **one** request (up to 100), at most every 10 s, and cached for 30 minutes.
+- **📋 Est column:** an *Est* column after the level in faction member lists and both ranked war lists with FF Scouter's battle stats estimate (`1.15b`), colored by fair fight. Loaded together with the arrows (one request per page, max 100 players).
 - If the FF Scouter V2 script is installed too, the tool leaves the bars and profiles it already marks alone, so nothing shows twice.
 
 > The profile line and honor bar arrows are inspired by [FF Scouter V2](https://greasyfork.org/scripts/535292) by xentac, MAVRI, rDacted, Weav3r and Glasnost (GPLv3). Independent implementation, no code copied.
@@ -525,6 +526,7 @@ The script restores its browser backup automatically. If something is still miss
 
 | Version | What's new |
 |---|---|
+| **2.39.0** | **Est column (PC, opt-in):** FF Scouter's battle stats estimate as its own column after the level in faction member lists and both ranked war lists, colored by fair fight. Same batched request as the honor bar arrows; lists where FF Scouter V2 already shows its column are left alone |
 | **2.38.0** | **Menu tiles can be switched off** (⚙ → Menu tiles): Watchlist, Honors, Medals, Training and Target Finder. Off = the tile disappears and makes no more requests; stored data stays and is back right away when switched on again. API Logging, Copy HTML and Settings always stay, at the end of the menu. On the PC, every switch in the settings list shows where it works (**PC** / **Mobile**) |
 | **2.37.0** | **FF Scouter on Torn's pages (PC):** fair fight + battle stats estimate below the name on profiles, and a colored arrow on every honor bar (left = easy, right = hard). Both opt-in, off by default, skipped where FF Scouter V2 already shows its data. ⚙ → Features is now a list on the PC with a short description and a small example per switch (iPhone unchanged) |
 | **2.36.0** | New **📈 API Logging** page in the start menu: average requests per minute, the busiest minute next to Torn's 100/min limit, errors, a graph and a breakdown by feature, for 1 h up to 90 days. Stores only counters (max. ≈ 15 KB), can be switched off and reset. No extra requests |
