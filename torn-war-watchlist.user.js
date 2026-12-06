@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn War Watchlist
 // @namespace    torn-war-watchlist
-// @version      2.40.0
+// @version      2.41.0
 // @description  Ranked war watchlist for Torn: players and whole factions, hospital countdown, last-action colors, FF Scouter, chain timer
 // @author       Provadis
 // @homepageURL  https://github.com/Provadis/prvds-torn-tool
@@ -107,6 +107,7 @@
     modTraining: isBool,
     modTf: isBool,
     ffHonorOn: isBool,
+    setFold: isObj,
     ffEstOn: isBool,
     ffKey: (v) => typeof v === 'string',
     tsKey: (v) => typeof v === 'string',
@@ -2173,6 +2174,13 @@
     .twl-on > .twl-fsw { background: #ff7518 !important; }
     .twl-on > .twl-fsw::after { left: 16px; background: #fff; }
     #twl-panel:not(.twl-touch) .twl-feat .twl-fpc.twl-fmob { background: #1f4a2e; color: #8fe0a8; margin-left: 3px; }
+    #twl-panel button.twl-sec-fold { display: block; width: 100%; margin: 12px 0 6px; padding: 0; border: 0; background: none;
+      text-align: left; cursor: pointer; font: inherit; font-size: 10px; text-transform: uppercase; letter-spacing: .8px; font-weight: bold; color: #999;
+      -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    #twl-panel button.twl-sec-fold:hover { color: #ffcf9e; }
+    .twl-sec-fold .twl-caret { display: inline-block; width: 10px; color: #ff9a3c; }
+    .twl-sfold { display: flow-root; }
+    #twl-panel .twl-sfold[hidden] { display: none !important; }
     .twl-fnote { margin: 4px 2px 2px; font-size: 10px; line-height: 1.35; color: #999; }
     .twl-fbar { display: inline-block; width: 46px; height: 5px; border-radius: 3px; background: #333; overflow: hidden; }
     .twl-fbar i { display: block; height: 100%; background: var(--c, #ff7518); }
@@ -2368,7 +2376,8 @@
       </div>
       <div class="twl-spage" hidden>
         <div class="twl-sgrid">
-          <div class="twl-sec" data-i18n="secModules"></div>
+          <button type="button" class="twl-sec twl-sec-fold" data-act="sfold" data-k="mods"><span class="twl-caret">▾</span> <span data-i18n="secModules"></span></button>
+          <div class="twl-sfold" data-k="mods">
           <div class="twl-tiles twl-feat">
             <button type="button" class="twl-tile" data-act="mod" data-k="modList" data-i18n-tip="modListTip"><span class="twl-pill"></span><span class="twl-ic">🎃</span><span class="twl-lb">Watchlist${TAG_BOTH}</span><span class="twl-fd" data-i18n="modListTip"></span><span class="twl-fx"><span class="twl-fchip">PumpkinKing <b class="twl-fff" style="background:#4caf50">okay</b></span><span class="twl-fchip">GhostRider <b class="twl-fff" style="background:#ff6b6b">🏥 12:40</b></span></span><span class="twl-fsw"></span></button>
             <button type="button" class="twl-tile" data-act="mod" data-k="modHonors" data-i18n-tip="modHonorsTip"><span class="twl-pill"></span><span class="twl-ic">🎖</span><span class="twl-lb">Honors${TAG_BOTH}</span><span class="twl-fd" data-i18n="modHonorsTip"></span><span class="twl-fx"><span class="twl-fchip">🎖 412 / 560 <span class="twl-fbar"><i style="width:74%"></i></span></span></span><span class="twl-fsw"></span></button>
@@ -2377,7 +2386,9 @@
             <button type="button" class="twl-tile" data-act="mod" data-k="modTf" data-i18n-tip="modTfTip"><span class="twl-pill"></span><span class="twl-ic">🔍</span><span class="twl-lb">Target Finder${TAG_BOTH}</span><span class="twl-fd" data-i18n="modTfTip"></span><span class="twl-fx"><span class="twl-fchip">🔍 FF 2.0–3.0 · Lv 1–100</span></span><span class="twl-fsw"></span></button>
           </div>
           <div class="twl-fnote" data-i18n="modNote"></div>
-          <div class="twl-sec" data-i18n="secFeatures"></div>
+          </div>
+          <button type="button" class="twl-sec twl-sec-fold" data-act="sfold" data-k="feats"><span class="twl-caret">▾</span> <span data-i18n="secFeatures"></span></button>
+          <div class="twl-sfold" data-k="feats">
           <div class="twl-tiles twl-feat">
             <button type="button" class="twl-tile" data-act="tile" data-for=".twl-chain-toggle" data-i18n-tip="chainTip"><span class="twl-pill"></span><span class="twl-ic">⛓</span><span class="twl-lb"><span data-i18n="tileChain"></span>${TAG_BOTH}</span><span class="twl-fd" data-i18n="chainTip"></span><span class="twl-fx"><span class="twl-fchip">⛓ 142 · <b class="twl-fred">01:12</b></span></span><span class="twl-fsw"></span></button>
             <button type="button" class="twl-tile" data-act="tile" data-for=".twl-ff-toggle" data-i18n-tip="ffTip"><span class="twl-pill"></span><span class="twl-ic">📊</span><span class="twl-lb">FF Scouter${TAG_BOTH}</span><span class="twl-fd" data-i18n="ffTip"></span><span class="twl-fx"><span class="twl-fchip">GhostRider <b class="twl-fff" style="background:hsl(198, 90%, 65%)">1.40</b></span><span class="twl-fchip">Skelly <b class="twl-fff" style="background:hsl(69, 90%, 65%)">3.75</b></span></span><span class="twl-fsw"></span></button>
@@ -2389,6 +2400,7 @@
             <button type="button" class="twl-tile" data-act="tile" data-for=".twl-sound-toggle" data-i18n-tip="soundTitle"><span class="twl-pill"></span><span class="twl-ic">💣</span><span class="twl-lb"><span data-i18n="tileSound"></span>${TAG_BOTH}</span><span class="twl-fd" data-i18n="soundTitle"></span><span class="twl-fx"><span class="twl-fchip">🔊 <span data-i18n="exSound"></span></span></span><span class="twl-fsw"></span></button>
             <button type="button" class="twl-tile" data-act="tile" data-for=".twl-nyan-toggle" data-i18n-tip="nyanTip"><span class="twl-pill"></span><span class="twl-ic">🌈</span><span class="twl-lb">Nyan Cat${TAG_BOTH}</span><span class="twl-fd" data-i18n="nyanTip"></span><span class="twl-fx"><span class="twl-frain"></span><span data-i18n="exNyan"></span></span><span class="twl-fsw"></span></button>
             <button type="button" class="twl-tile" data-act="pause" data-tile="pause" data-i18n-tip="pauseTip"><span class="twl-pill"></span><span class="twl-ic">⏸</span><span class="twl-lb"><span data-i18n="tilePaused"></span>${TAG_BOTH}</span><span class="twl-fd" data-i18n="pauseTip"></span><span class="twl-fx"><span class="twl-fchip" data-i18n="exPause"></span></span><span class="twl-fsw"></span></button>
+          </div>
           </div>
           <div class="twl-sec" data-i18n="secKeys"></div>
           <div class="twl-tiles twl-tiles-2">
@@ -2852,9 +2864,16 @@
       folding.add(key);
       el.style.overflow = 'hidden';
       el.style.boxSizing = 'border-box';
-      el.animate([foldFrame(el), FOLD_SHUT],
-        { duration: FOLD_MS, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' })
-        .finished.catch(() => {}).then(() => { folding.delete(key); apply(); });
+      const anim = el.animate([foldFrame(el), FOLD_SHUT],
+        { duration: FOLD_MS, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' });
+      anim.finished.catch(() => {}).then(() => {
+        folding.delete(key);
+        apply();
+        // Elements that stay in the DOM (settings sections) must not keep the shut frame.
+        anim.cancel();
+        el.style.overflow = '';
+        el.style.boxSizing = '';
+      });
       return;
     }
     apply();
@@ -3213,6 +3232,20 @@
           else groups[gid] = true;
           GM_setValue('collapsedGroups', groups);
           render();
+        });
+        break;
+      }
+      // Settings: fold/unfold the "Menu tiles" and "Features" sections (state in GM setFold)
+      case 'sfold': {
+        const k = btn.dataset.k;
+        const opening = !!GM_getValue('setFold', {})[k];
+        btn.querySelector('.twl-caret').textContent = opening ? '▾' : '▸';
+        animateFold(`s${k}`, () => panel.querySelector(`.twl-sfold[data-k="${k}"]`), opening, () => {
+          const f = GM_getValue('setFold', {});
+          if (opening) delete f[k];
+          else f[k] = true;
+          GM_setValue('setFold', f);
+          syncGrid();
         });
         break;
       }
@@ -4544,6 +4577,9 @@
     const setText = (el, txt) => { if (el.textContent !== txt) el.textContent = txt; };
     for (const tile of panel.querySelectorAll('.twl-tile[data-for]')) setOn(tile, $(tile.dataset.for).checked);
     setOn($('.twl-tile[data-tile="pause"]'), isPaused());
+    const folds = GM_getValue('setFold', {});
+    for (const box of panel.querySelectorAll('.twl-sfold')) box.hidden = !!folds[box.dataset.k];
+    for (const b of panel.querySelectorAll('[data-act="sfold"]')) setText(b.querySelector('.twl-caret'), folds[b.dataset.k] ? '▸' : '▾');
     for (const tile of panel.querySelectorAll('[data-act="mod"]')) setOn(tile, GM_getValue(tile.dataset.k, true));
     for (const tile of panel.querySelectorAll('[data-act="ff-opt"]')) {
       setOn(tile, GM_getValue(tile.dataset.k, false));
