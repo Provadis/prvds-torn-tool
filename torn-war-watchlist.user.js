@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn War Watchlist
 // @namespace    torn-war-watchlist
-// @version      2.41.0
+// @version      2.42.0
 // @description  Ranked war watchlist for Torn: players and whole factions, hospital countdown, last-action colors, FF Scouter, chain timer
 // @author       Provadis
 // @homepageURL  https://github.com/Provadis/prvds-torn-tool
@@ -2198,7 +2198,7 @@
       color: #fff; font: bold 8.5px Verdana, Arial, sans-serif; }
     .twl-fhb i { position: absolute; top: -4px; width: 0; height: 0; border: 5px solid transparent; border-top: 7px solid; border-bottom: 0;
       transform: translateX(-50%); }
-    /* FF Scouter on Torn's pages (PC only): line below the name on profiles, arrow on honor bars */
+    /* FF Scouter on Torn's pages: line below the name on profiles, arrow on honor bars */
     .twl-ffline { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; clear: both; margin: 6px 0 2px; font: 12px Arial, sans-serif; }
     .twl-ffl-p { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 4px;
       background: #ff7518; color: #fff; font: bold 10px Arial, sans-serif; }
@@ -2221,9 +2221,22 @@
     .faction-war .twl-est-on .points { width: 38px !important; }
     .members-list.twl-est-on .twl-est { font-size: 11px; }
     .members-list.twl-est-on .twl-est.twl-est-c { border-radius: 3px; }
-    .members-list.twl-est-on .table-cell.position { width: 10% !important; }
+    html:not(.twl-tdoc) .members-list.twl-est-on .table-cell.position { width: 10% !important; }
     .twl-ffarrow { position: absolute; top: 0; z-index: 2; width: 16px; height: 10px; transform: translate(-50%, -40%); line-height: 0; }
     .twl-ffarrow svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .6)); }
+    /* Touch: bigger tap area on the arrows, badge after bounty names, tap info, Est instead of "Days",
+       war buttons in place of the faction badge */
+    html.twl-tdoc .twl-ffarrow:not(.twl-ffname)::after { content: ''; position: absolute; inset: -8px -7px; }
+    .twl-ffarrow.twl-ffname { position: static; display: inline-block; width: auto; height: auto; transform: none; margin-left: 6px;
+      padding: 0 5px; border-radius: 4px; color: #111; font: bold 11px/17px Arial, sans-serif; vertical-align: middle; }
+    #twl-fftip { position: fixed; z-index: 2147483000; max-width: 220px; padding: 5px 8px; border: 1px solid #ff7518; border-radius: 6px;
+      background: rgba(17, 17, 20, .96); color: #eee; font: 12px/1.35 Arial, sans-serif; white-space: pre-line; pointer-events: none;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, .7); }
+    html.twl-tdoc .twl-ffline { font-size: 13px; margin: 4px 0 6px; row-gap: 4px; }
+    html.twl-tdoc .members-list.twl-est-on .table-cell.days { display: none !important; }
+    html.twl-tdoc .twl-war-actions { position: static; transform: none; flex: none; margin-right: 3px; padding: 1px; border-color: #5a3a1e;
+      background: none; box-shadow: none; opacity: 1; pointer-events: auto; }
+    html.twl-tdoc .twl-war-actions + [class*="factionWrap"] { display: none !important; }
   `);
   style.id = 'twl-style';
   document.head.appendChild(style);
@@ -2392,9 +2405,9 @@
           <div class="twl-tiles twl-feat">
             <button type="button" class="twl-tile" data-act="tile" data-for=".twl-chain-toggle" data-i18n-tip="chainTip"><span class="twl-pill"></span><span class="twl-ic">⛓</span><span class="twl-lb"><span data-i18n="tileChain"></span>${TAG_BOTH}</span><span class="twl-fd" data-i18n="chainTip"></span><span class="twl-fx"><span class="twl-fchip">⛓ 142 · <b class="twl-fred">01:12</b></span></span><span class="twl-fsw"></span></button>
             <button type="button" class="twl-tile" data-act="tile" data-for=".twl-ff-toggle" data-i18n-tip="ffTip"><span class="twl-pill"></span><span class="twl-ic">📊</span><span class="twl-lb">FF Scouter${TAG_BOTH}</span><span class="twl-fd" data-i18n="ffTip"></span><span class="twl-fx"><span class="twl-fchip">GhostRider <b class="twl-fff" style="background:hsl(198, 90%, 65%)">1.40</b></span><span class="twl-fchip">Skelly <b class="twl-fff" style="background:hsl(69, 90%, 65%)">3.75</b></span></span><span class="twl-fsw"></span></button>
-            <button type="button" class="twl-tile twl-fsub twl-pc-only" data-act="ff-opt" data-k="ffProfileOn" data-i18n-tip="ffProfileTip"><span class="twl-pill"></span><span class="twl-ic">👤</span><span class="twl-lb"><span data-i18n="tileFfProfile"></span>${TAG_PC}</span><span class="twl-fd" data-i18n="ffProfileTip"></span><span class="twl-fx"><span class="twl-fchip">FF <b class="twl-fff" style="background:hsl(87, 90%, 65%)">3.42</b> BS <b class="twl-fff" style="background:#e8e8ec">~1.24b</b></span></span><span class="twl-fsw"></span></button>
-            <button type="button" class="twl-tile twl-fsub twl-pc-only" data-act="ff-opt" data-k="ffHonorOn" data-i18n-tip="ffHonorTip"><span class="twl-pill"></span><span class="twl-ic">🏷</span><span class="twl-lb"><span data-i18n="tileFfHonor"></span>${TAG_PC}</span><span class="twl-fd" data-i18n="ffHonorTip"></span><span class="twl-fx"><span class="twl-fhb">PumpkinKing<i style="left:10%;border-top-color:hsl(204, 90%, 65%)"></i></span><span class="twl-fhb">Skelly<i style="left:83%;border-top-color:hsl(0, 90%, 65%)"></i></span></span><span class="twl-fsw"></span></button>
-            <button type="button" class="twl-tile twl-fsub twl-pc-only" data-act="ff-opt" data-k="ffEstOn" data-i18n-tip="ffEstTip"><span class="twl-pill"></span><span class="twl-ic">📋</span><span class="twl-lb"><span data-i18n="tileFfEst"></span>${TAG_PC}</span><span class="twl-fd" data-i18n="ffEstTip"></span><span class="twl-fx"><span class="twl-fchip">Lvl 77 · Est <b class="twl-fff" style="background:hsl(87, 90%, 65%)">1.15b</b></span><span class="twl-fchip">Lvl 56 · Est <b class="twl-fff" style="background:hsl(198, 90%, 65%)">626m</b></span></span><span class="twl-fsw"></span></button>
+            <button type="button" class="twl-tile twl-fsub" data-act="ff-opt" data-k="ffProfileOn" data-i18n-tip="ffProfileTip"><span class="twl-pill"></span><span class="twl-ic">👤</span><span class="twl-lb"><span data-i18n="tileFfProfile"></span>${TAG_BOTH}</span><span class="twl-fd" data-i18n="ffProfileTip"></span><span class="twl-fx"><span class="twl-fchip">FF <b class="twl-fff" style="background:hsl(87, 90%, 65%)">3.42</b> BS <b class="twl-fff" style="background:#e8e8ec">~1.24b</b></span></span><span class="twl-fsw"></span></button>
+            <button type="button" class="twl-tile twl-fsub" data-act="ff-opt" data-k="ffHonorOn" data-i18n-tip="ffHonorTip"><span class="twl-pill"></span><span class="twl-ic">🏷</span><span class="twl-lb"><span data-i18n="tileFfHonor"></span>${TAG_BOTH}</span><span class="twl-fd" data-i18n="ffHonorTip"></span><span class="twl-fx"><span class="twl-fhb">PumpkinKing<i style="left:10%;border-top-color:hsl(204, 90%, 65%)"></i></span><span class="twl-fhb">Skelly<i style="left:83%;border-top-color:hsl(0, 90%, 65%)"></i></span></span><span class="twl-fsw"></span></button>
+            <button type="button" class="twl-tile twl-fsub" data-act="ff-opt" data-k="ffEstOn" data-i18n-tip="ffEstTip"><span class="twl-pill"></span><span class="twl-ic">📋</span><span class="twl-lb"><span data-i18n="tileFfEst"></span>${TAG_BOTH}</span><span class="twl-fd" data-i18n="ffEstTip"></span><span class="twl-fx"><span class="twl-fchip">Lvl 77 · Est <b class="twl-fff" style="background:hsl(87, 90%, 65%)">1.15b</b></span><span class="twl-fchip">Lvl 56 · Est <b class="twl-fff" style="background:hsl(198, 90%, 65%)">626m</b></span></span><span class="twl-fsw"></span></button>
             <div class="twl-fneed twl-pc-only" data-i18n="featNeedsFf"></div>
             <button type="button" class="twl-tile" data-act="tile" data-for=".twl-hits-toggle" data-i18n-tip="hitsTip"><span class="twl-pill"></span><span class="twl-ic">🎯</span><span class="twl-lb">Today's Hits${TAG_BOTH}</span><span class="twl-fd" data-i18n="hitsTip"></span><span class="twl-fx"><span class="twl-fchip twl-fx-hits"></span></span><span class="twl-fsw"></span></button>
             <button type="button" class="twl-tile" data-act="tile" data-for=".twl-sound-toggle" data-i18n-tip="soundTitle"><span class="twl-pill"></span><span class="twl-ic">💣</span><span class="twl-lb"><span data-i18n="tileSound"></span>${TAG_BOTH}</span><span class="twl-fd" data-i18n="soundTitle"></span><span class="twl-fx"><span class="twl-fchip">🔊 <span data-i18n="exSound"></span></span></span><span class="twl-fsw"></span></button>
@@ -2535,6 +2548,7 @@
   // Touch screen (iPhone, iPad, Android): bigger handles, "P" square instead of a collapsed panel
   const IS_TOUCH = window.matchMedia('(pointer: coarse)').matches;
   panel.classList.toggle('twl-touch', IS_TOUCH); // touch layout of the header buttons
+  document.documentElement.classList.toggle('twl-tdoc', IS_TOUCH); // touch layout of the decorations on Torn's pages
   // UI scale, separate for PC and touch so an export from the PC doesn't blow up the phone
   const SCALE_KEY = IS_TOUCH ? 'uiScaleTouch' : 'uiScalePc';
   const getScale = () => {
@@ -3306,7 +3320,7 @@
         render();
         decorateWarRows();
         break;
-      case 'ff-opt': // PC: FF Scouter on Torn's pages (profile line / honor bar arrows)
+      case 'ff-opt': // FF Scouter on Torn's pages (profile line / honor bar arrows / Est column)
         GM_setValue(btn.dataset.k, !GM_getValue(btn.dataset.k, false));
         syncGrid();
         decorateFfPage();
@@ -3861,14 +3875,14 @@
     return { text: `FF ${f.text}`, color: f.color, bs: d.bs ? `BS ${d.bs}` : '' };
   }
 
-  // ---- FF Scouter on Torn's pages (PC only) -------------------------------------------------
+  // ---- FF Scouter on Torn's pages (PC and touch) -------------------------------------------------
   // Idea and placement inspired by "FF Scouter V2" by xentac [3354782], MAVRI [2402357],
   // rDacted [2670953], Weav3r [1853324] and Glasnost [1844049] (GPLv3,
   // https://greasyfork.org/scripts/535292). Independent implementation, no code copied.
   // Data: ffscouter.com, through refreshFF() and the shared FF cache (no extra Torn API calls).
   // Pages where FF Scouter V2 itself already shows its data are left alone (no duplicates).
-  const ffProfileOn = () => !IS_TOUCH && ffEnabled() && GM_getValue('ffProfileOn', false);
-  const ffHonorOn = () => !IS_TOUCH && ffEnabled() && GM_getValue('ffHonorOn', false);
+  const ffProfileOn = () => ffEnabled() && GM_getValue('ffProfileOn', false);
+  const ffHonorOn = () => ffEnabled() && GM_getValue('ffHonorOn', false);
   const HONOR_FETCH_GAP_MS = 10000;      // at most one honor-bar request every 10 s …
   const HONOR_ERR_GAP_MS = 5 * 60000;    // … and every 5 min while FF Scouter reports an error
   const HONOR_MAX_BARS = 500;            // safety cap per pass
@@ -3881,7 +3895,7 @@
 
   // Line below the name on profiles.php: "Fair Fight [3.42 · moderate]  Battle Stats [~ 1.24b]"
   function profileFfLineHtml(id) {
-    const p = `<span class="twl-ffl-p" title="${esc(t('ffLineFrom'))}">P</span><b>Fair Fight:</b>`;
+    const p = `<span class="twl-ffl-p"${IS_TOUCH ? '' : ` title="${esc(t('ffLineFrom'))}"`}>P</span><b>Fair Fight:</b>`;
     if (!getFfKey()) return `${p} <span class="twl-ffl-err">${esc(t('ffLineNoKey'))}</span>`;
     const d = ensureProfileFf(id);
     if (!d) {
@@ -3899,7 +3913,6 @@
   }
 
   function decorateProfileFf() {
-    if (IS_TOUCH) return; // mobile stays exactly as before
     let line = document.querySelector('.twl-ffline');
     const id = currentProfileId();
     if (!id || !ffProfileOn() || document.querySelector('.ffscouter-info-line')) {
@@ -3929,7 +3942,6 @@
   let honorFetchAt = 0;
   // Honor bar arrows + "Est" column; both collect missing players for one shared, batched request
   function decorateHonorBars() {
-    if (IS_TOUCH) return; // mobile stays exactly as before
     const cache = getFfCache();
     const now = Math.floor(Date.now() / 1000);
     const missing = new Set();
@@ -3967,23 +3979,58 @@
       }
       const k = `${id}|${f.text}`;
       if (arrow && arrow.dataset.k === k) continue; // React may reuse a bar for another player
+      // Touch: the bounty list's name fields are wide text links without a bar – a small FF badge
+      // right after the name reads better there than an arrow spread over the whole width
+      const badge = IS_TOUCH && !bar.classList.contains('honor-text-wrap');
       if (!arrow) {
         arrow = document.createElement('span');
-        arrow.className = 'twl-ffarrow';
-        bar.appendChild(arrow);
+        arrow.className = badge ? 'twl-ffarrow twl-ffname' : 'twl-ffarrow';
+        const link = badge ? bar.querySelector('a[href*="XID="]') : null;
+        if (link && link.parentNode === bar) link.after(arrow);
+        else bar.appendChild(arrow);
       }
       bar.classList.add('twl-ffhon');
       arrow.dataset.k = k;
-      arrow.title = f.title;
+      if (IS_TOUCH) arrow.dataset.tip = f.title; // shown on tap (tooltips stick on iOS)
+      else arrow.title = f.title;
+      if (badge) {
+        arrow.style.background = f.color;
+        arrow.textContent = `FF ${Number(d.ff).toFixed(1)}`;
+        continue;
+      }
       arrow.style.left = `calc(8px + ${ffPct(Number(d.ff)).toFixed(1)} * (100% - 16px) / 100)`;
       arrow.innerHTML = `<svg viewBox="0 0 20 13" aria-hidden="true"><path d="M1,1 H19 L10,12 Z" fill="${f.color}" stroke="#000" stroke-width="1.3"/></svg>`;
     }
   }
 
-  // "Est" column (PC): FF Scouter's battle stats estimate after the level, colored by fair fight.
+  // Touch: tapping an arrow (it sits inside the profile link) shows its info for a moment instead of
+  // opening the profile
+  if (IS_TOUCH) {
+    let tipTimer = null;
+    document.addEventListener('click', (ev) => {
+      const a = ev.target instanceof Element ? ev.target.closest('.twl-ffarrow') : null;
+      if (!a || !a.dataset.tip) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      let tip = document.getElementById('twl-fftip');
+      if (!tip) {
+        tip = document.createElement('div');
+        tip.id = 'twl-fftip';
+        document.body.appendChild(tip);
+      }
+      tip.textContent = a.dataset.tip;
+      const r = a.getBoundingClientRect();
+      tip.style.left = `${Math.max(6, Math.min(r.left - 20, window.innerWidth - 200))}px`;
+      tip.style.top = `${Math.max(6, r.top - 58)}px`;
+      clearTimeout(tipTimer);
+      tipTimer = setTimeout(() => tip.remove(), 2500);
+    }, true);
+  }
+
+  // "Est" column (PC and touch): FF Scouter's battle stats estimate after the level, colored by fair fight.
   // Faction member lists (factions.php, .members-list) and both ranked war lists (.faction-war).
   // Lists where FF Scouter V2 already shows its own FF/Est column are left alone.
-  const ffEstOn = () => !IS_TOUCH && ffEnabled() && GM_getValue('ffEstOn', false);
+  const ffEstOn = () => ffEnabled() && GM_getValue('ffEstOn', false);
   // Sorting by "Est": click the header = strongest first, click again = weakest first. Clicking one of
   // Torn's own column headers hands sorting back to Torn. Per list kind, only for this page view.
   const estSort = { war: 0, fac: 0 }; // 0 = Torn's order, 1 = descending, -1 = ascending
@@ -4010,7 +4057,7 @@
       for (const e of extras) box.appendChild(e);
     }
   }
-  if (!IS_TOUCH) {
+  {
     document.addEventListener('click', (ev) => {
       const el = ev.target instanceof Element ? ev.target : null;
       if (!el) return;
@@ -4742,7 +4789,11 @@
         box.dataset.id = info.id;
         box.innerHTML = '<button type="button" class="twl-war-btn" data-twl="add"></button>'
           + `<button type="button" class="twl-war-btn" data-twl="copy">${COPY_ICON}</button>`;
-        cell.appendChild(box);
+        // Touch: the buttons are always visible there, so they take the place of the faction badge
+        // (the same for every row of the list) instead of covering the name and the FF arrow
+        const badge = IS_TOUCH ? cell.querySelector('[class*="factionWrap"]') : null;
+        if (badge) badge.before(box);
+        else cell.appendChild(box);
       }
       box.dataset.name = info.name;
       const add = box.querySelector('[data-twl="add"]');

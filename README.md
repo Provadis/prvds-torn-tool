@@ -4,7 +4,7 @@
 
 **Keep an eye on your ranked war targets: who is online, who is in hospital, how strong they are and how much time the chain has left – all in one small panel right inside Torn. On the PC and on your iPhone.**
 
-[![Version](https://img.shields.io/badge/version-2.41.0-ff7518?style=for-the-badge)](https://raw.githubusercontent.com/Provadis/prvds-torn-tool/main/torn-war-watchlist.user.js)
+[![Version](https://img.shields.io/badge/version-2.42.0-ff7518?style=for-the-badge)](https://raw.githubusercontent.com/Provadis/prvds-torn-tool/main/torn-war-watchlist.user.js)
 [![Tampermonkey](https://img.shields.io/badge/Tampermonkey-Userscript-00485B?style=for-the-badge&logo=tampermonkey&logoColor=white)](https://www.tampermonkey.net/)
 [![Language](https://img.shields.io/badge/UI-EN%20%7C%20DE-1b1b1f?style=for-the-badge)](#-features)
 [![License](https://img.shields.io/badge/license-MIT-2ea44f?style=for-the-badge)](LICENSE)
@@ -243,10 +243,11 @@ Shows every player's **fair fight score** from [ffscouter.com](https://ffscouter
 - **Requests:** up to 100 players per call, cached for 30 minutes.
 - **🔄 Reload FF** (⚙ → FF Scouter) clears that cache and fetches all scores right away – handy after the gym, since FF depends on your own stats too.
 
-**On Torn's pages (PC only, all off by default):** three switches below FF Scouter in ⚙ → Features.
+**On Torn's pages (PC and iPhone/iPad, all off by default):** three switches below FF Scouter in ⚙ → Features.
 - **👤 Profile line:** below the name on a profile: `Fair Fight 3.42 · moderate` in its color and FF Scouter's **battle stats estimate** (`~ 1.24b`), plus the age if the estimate is older than 14 days. One request for that player, then cached.
 - **🏷 Arrow on honor bars:** a small colored arrow on top of every honor bar (chain, faction, war, lists, …). On the bounty list (no honor bars there) the name fields of the target and of the lister ("Listed by") get the same arrow. Left = easy, right = hard: FF 1–2 in the left third, 2–4 in the middle, 4–8 in the right third. The players of a page are loaded in **one** request (up to 100), at most every 10 s, and cached for 30 minutes.
 - **📋 Est column:** an *Est* column after the level in faction member lists and both ranked war lists with FF Scouter's battle stats estimate (`1.15b`), colored by fair fight. Loaded together with the arrows (one request per page, max 100 players). Click *Est* to sort (strongest first, again = weakest first); a click on another column hands sorting back to Torn.
+- **iPhone/iPad:** the same three features. Tap an arrow to see fair fight, battle stats and age for a moment (instead of a tooltip). On the bounty list the names get a small colored `FF 3.4` badge instead of an arrow. In faction member lists *Est* takes the place of *Days* (no room for both). In the ranked war the ➕ / copy buttons sit where the faction badge was, so they no longer cover the name and the arrow.
 - If the FF Scouter V2 script is installed too, the tool leaves the bars and profiles it already marks alone, so nothing shows twice.
 
 > The profile line and honor bar arrows are inspired by [FF Scouter V2](https://greasyfork.org/scripts/535292) by xentac, MAVRI, rDacted, Weav3r and Glasnost (GPLv3). Independent implementation, no code copied.
@@ -526,6 +527,7 @@ The script restores its browser backup automatically. If something is still miss
 
 | Version | What's new |
 |---|---|
+| **2.42.0** | **FF Scouter on Torn's pages now on iPhone/iPad too:** profile line, honor bar arrows (tap for details), FF badge on bounty names and the sortable *Est* column (replaces *Days* in faction lists on the phone). The three switches show up in the settings on touch. Ranked war on touch: ➕ / copy moved to the faction badge's place so they don't cover the name |
 | **2.41.0** | **Collapsible settings sections:** click *Menu tiles* or *Features* in the settings to fold or unfold the section. The state is remembered (and included in export/backup). Also fixes folds staying shut-height when the same element is reopened |
 | **2.40.0** | **Est column can sort:** click *Est* = strongest first, click again = weakest first, players without an estimate last. Clicking one of Torn's own columns hands sorting back to Torn. In the ranked war both sides sort together |
 | **2.39.0** | **Est column (PC, opt-in):** FF Scouter's battle stats estimate as its own column after the level in faction member lists and both ranked war lists, colored by fair fight. Same batched request as the honor bar arrows; lists where FF Scouter V2 already shows its column are left alone |
@@ -607,7 +609,7 @@ The script restores its browser backup automatically. If something is still miss
 **Torn War Watchlist** ist ein Tampermonkey-Userscript für Ranked Wars in [Torn City](https://www.torn.com). Es zeigt ein kompaktes Panel mit deinen Gegnern:
 - **Zeilenfarbe nach Last Action:** grün über 15 min, orange 10–15 min, rot unter 10 min.
 - **Status:** Hospital-/Jail-Countdown, unterwegs, im Ausland.
-- **FF-Scouter-Werte.** Am PC optional auch auf Torn-Seiten: Fair Fight + Battle Stats unter dem Namen im Profil und ein farbiger Pfeil auf jeder Honor-Bar (links leicht, rechts schwer). Beides standardmäßig aus.
+- **FF-Scouter-Werte.** Am PC und auf dem iPhone optional auch auf Torn-Seiten: Fair Fight + Battle Stats unter dem Namen im Profil, ein farbiger Pfeil auf jeder Honor-Bar (links leicht, rechts schwer) und eine sortierbare Est-Spalte in Faction- und War-Listen. Alles standardmäßig aus.
 - **Chain-Timer:** große Anzeige mit rotem Alarm (optional mit Bomben-Sound) unter 1:30.
 - **Zähler für die heutigen Hits.**
 - **Notizen und Halloween-Watchlist:** zu jedem Spieler auf der Watchlist eine kurze Notiz (📝), dazu eine eigene 🎃 Halloween-Watchlist zum Umschalten über dem ID-Feld. Auf dem Profil: Spieler auf die Watchlist, Spieler + Halloween-Watchlist oder seine Faction.
