@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn War Watchlist
 // @namespace    torn-war-watchlist
-// @version      2.42.3
+// @version      2.43.0
 // @description  Ranked war watchlist for Torn: players and whole factions, hospital countdown, last-action colors, FF Scouter, chain timer
 // @author       Provadis
 // @homepageURL  https://github.com/Provadis/prvds-torn-tool
@@ -489,6 +489,8 @@
       warAdd: 'Zur Watchlist hinzufügen',
       warOnList: 'Steht auf der Watchlist – klicken zum Entfernen',
       warCopy: 'Name [ID] mit Profil-Link kopieren',
+      warMenuAdd: '➕ Zur Watchlist',
+      warMenuRemove: '✕ Von der Watchlist nehmen',
       warCopied: 'Kopiert!',
       warCopyFailed: 'Kopieren fehlgeschlagen',
     },
@@ -837,6 +839,8 @@
       warAdd: 'Add to watchlist',
       warOnList: 'On the watchlist – click to remove',
       warCopy: 'Copy name [ID] with profile link',
+      warMenuAdd: '➕ Add to watchlist',
+      warMenuRemove: '✕ Remove from watchlist',
       warCopied: 'Copied!',
       warCopyFailed: 'Copy failed',
     },
@@ -2216,7 +2220,7 @@
       padding-right: 0 !important; font-size: 11px; }
     .twl-est-v { display: inline-block; box-sizing: border-box; min-width: 36px; padding: 0 2px; border-radius: 3px; color: #111;
       line-height: 18px; vertical-align: middle; }
-    .faction-war .twl-est-on .members-list > li::after { content: ''; display: block; clear: both; }
+    .faction-war .twl-est-on .members-list > li::before, .faction-war .twl-est-on .members-list > li::after { content: ''; display: block; clear: both; }
     .twl-est-on .twl-est-h { cursor: pointer; white-space: nowrap; }
     .twl-est-dir { font-size: 8px; margin-left: 2px; vertical-align: 1px; }
     html.twl-tdoc .members-list.twl-est-on .twl-est-h { padding-left: 0 !important; padding-right: 0 !important; overflow: hidden; }
@@ -2239,9 +2243,15 @@
       box-shadow: 0 2px 8px rgba(0, 0, 0, .7); }
     html.twl-tdoc .twl-ffline { font-size: 13px; margin: 4px 0 6px; row-gap: 4px; }
     html.twl-tdoc .members-list.twl-est-on .table-cell.days { display: none !important; }
-    html.twl-tdoc .twl-war-actions { position: static; transform: none; flex: none; margin-right: 3px; padding: 1px; border-color: #5a3a1e;
-      background: none; box-shadow: none; opacity: 1; pointer-events: auto; }
-    html.twl-tdoc .twl-war-actions + [class*="factionWrap"] { display: none !important; }
+    /* Touch: long press on an enemy row in the ranked war opens a small menu (watchlist, copy, attack, profile) */
+    html.twl-tdoc .faction-war li[class*="enemy"], html.twl-tdoc .faction-war li[class*="enemy"] a {
+      -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+    #twl-wmenu { position: fixed; z-index: 2147483000; min-width: 170px; padding: 4px; border: 1px solid #ff7518; border-radius: 8px;
+      background: #1b1b1f; box-shadow: 0 6px 20px rgba(0, 0, 0, .8); font: 13px Arial, sans-serif; color: #eee; }
+    #twl-wmenu[hidden] { display: none; }
+    #twl-wmenu button { display: block; box-sizing: border-box; width: 100%; margin: 3px 0 0; padding: 9px 10px; border: 1px solid #3a3a42;
+      border-radius: 6px; background: #26262c; color: #eee; font: bold 13px Arial, sans-serif; text-align: left; }
+    #twl-wmenu button[data-wm="remove"] { color: #ff9a9a; }
   `);
   style.id = 'twl-style';
   document.head.appendChild(style);
@@ -4799,7 +4809,7 @@
   }
 
   function decorateWarRows() {
-    if (!modOn('list')) { // watchlist switched off: no ➕/copy buttons on the war page
+    if (IS_TOUCH || !modOn('list')) { // touch: long press menu instead; watchlist off: no ➕/copy buttons
       for (const b of document.querySelectorAll('.twl-war-actions')) b.remove();
       return;
     }
@@ -4822,11 +4832,7 @@
         box.dataset.id = info.id;
         box.innerHTML = '<button type="button" class="twl-war-btn" data-twl="add"></button>'
           + `<button type="button" class="twl-war-btn" data-twl="copy">${COPY_ICON}</button>`;
-        // Touch: the buttons are always visible there, so they take the place of the faction badge
-        // (the same for every row of the list) instead of covering the name and the FF arrow
-        const badge = IS_TOUCH ? cell.querySelector('[class*="factionWrap"]') : null;
-        if (badge) badge.before(box);
-        else cell.appendChild(box);
+        cell.appendChild(box);
       }
       box.dataset.name = info.name;
       const add = box.querySelector('[data-twl="add"]');
@@ -4936,6 +4942,84 @@
     };
     copyPlayer(box.dataset.name || String(id), id).then(() => done(true), () => done(false));
   }, true);
+
+  // Touch: long press on an enemy row of the ranked war = small menu (watchlist, copy, attack, profile).
+  // Replaces the ➕/copy buttons there, which took room from the name and the FF arrow.
+  if (IS_TOUCH) {
+    const wmenu = document.createElement('div');
+    wmenu.id = 'twl-wmenu';
+    wmenu.hidden = true;
+    document.body.appendChild(wmenu);
+    let wTimer = 0;
+    let wAt = null;
+    let wFired = false;
+    let wSuppressUntil = 0;
+    const wCancel = () => { clearTimeout(wTimer); wAt = null; };
+    const wHide = () => { wmenu.hidden = true; };
+    const openWarMenu = (info, x, y) => {
+      const on = shownIds().includes(info.id);
+      const item = (act, label) => `<button type="button" data-wm="${act}">${esc(label)}</button>`;
+      wmenu.dataset.id = String(info.id);
+      wmenu.dataset.name = info.name;
+      wmenu.innerHTML = `<div class="twl-pm-title">${esc(info.name)} <span>[${info.id}]</span></div>`
+        + item(on ? 'remove' : 'add', t(on ? 'warMenuRemove' : 'warMenuAdd'))
+        + item('copy', t('menuCopy')) + item('attack', t('menuAttack')) + item('profile', t('menuProfile'));
+      wmenu.hidden = false;
+      const w = wmenu.offsetWidth;
+      const h = wmenu.offsetHeight;
+      wmenu.style.left = `${Math.max(6, Math.min(x - w / 2, window.innerWidth - w - 6))}px`;
+      wmenu.style.top = `${Math.max(6, Math.min(y + 14, window.innerHeight - h - 6))}px`;
+    };
+    document.addEventListener('pointerdown', (ev) => {
+      if (!wmenu.hidden && !wmenu.contains(ev.target)) wHide();
+      if (ev.pointerType === 'mouse' || !modOn('list')) return;
+      const li = ev.target instanceof Element ? ev.target.closest(WAR_ROW_SEL) : null;
+      const info = li ? warRowInfo(li) : null;
+      if (!info) return;
+      wCancel();
+      wFired = false;
+      wAt = { x: ev.clientX, y: ev.clientY };
+      wTimer = setTimeout(() => {
+        wFired = true;
+        openWarMenu(info, wAt.x, wAt.y);
+        if (navigator.vibrate) navigator.vibrate(15);
+      }, LONG_PRESS_MS);
+    }, true);
+    document.addEventListener('pointermove', (ev) => {
+      if (wAt && Math.hypot(ev.clientX - wAt.x, ev.clientY - wAt.y) > 10) wCancel();
+    }, true);
+    document.addEventListener('pointerup', () => {
+      if (wFired) wSuppressUntil = Date.now() + 400; // the release must not open the profile
+      wFired = false;
+      wCancel();
+    }, true);
+    document.addEventListener('pointercancel', wCancel, true);
+    document.addEventListener('click', (ev) => {
+      if (Date.now() < wSuppressUntil && !wmenu.contains(ev.target)) { ev.preventDefault(); ev.stopPropagation(); }
+    }, true);
+    document.addEventListener('contextmenu', (ev) => {
+      if (ev.target instanceof Element && ev.target.closest(WAR_ROW_SEL) && modOn('list')) ev.preventDefault();
+    }, true);
+    wmenu.addEventListener('click', (ev) => {
+      const b = ev.target.closest('button[data-wm]');
+      if (!b) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      const id = parseInt(wmenu.dataset.id, 10);
+      switch (b.dataset.wm) {
+        case 'add': addPlayer(id); wHide(); break;
+        case 'remove': removePlayer(id); wHide(); break;
+        case 'copy':
+          copyPlayer(wmenu.dataset.name || String(id), id)
+            .then(() => { b.textContent = `✓ ${t('warCopied')}`; })
+            .catch(() => { b.textContent = t('warCopyFailed'); })
+            .finally(() => setTimeout(wHide, 700));
+          break;
+        case 'attack': wHide(); location.href = `https://www.torn.com/page.php?sid=attack&user2ID=${id}`; break;
+        case 'profile': wHide(); location.href = `https://www.torn.com/profiles.php?XID=${id}`; break;
+      }
+    });
+  }
 
   let warTimer = null;
   // Only changes from Torn's page matter here – the panel and the header badge change every

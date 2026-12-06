@@ -4,7 +4,7 @@
 
 **Keep an eye on your ranked war targets: who is online, who is in hospital, how strong they are and how much time the chain has left – all in one small panel right inside Torn. On the PC and on your iPhone.**
 
-[![Version](https://img.shields.io/badge/version-2.42.3-ff7518?style=for-the-badge)](https://raw.githubusercontent.com/Provadis/prvds-torn-tool/main/torn-war-watchlist.user.js)
+[![Version](https://img.shields.io/badge/version-2.43.0-ff7518?style=for-the-badge)](https://raw.githubusercontent.com/Provadis/prvds-torn-tool/main/torn-war-watchlist.user.js)
 [![Tampermonkey](https://img.shields.io/badge/Tampermonkey-Userscript-00485B?style=for-the-badge&logo=tampermonkey&logoColor=white)](https://www.tampermonkey.net/)
 [![Language](https://img.shields.io/badge/UI-EN%20%7C%20DE-1b1b1f?style=for-the-badge)](#-features)
 [![License](https://img.shields.io/badge/license-MIT-2ea44f?style=for-the-badge)](LICENSE)
@@ -202,7 +202,7 @@ The overview is [above](#-features); here is how each part works.
 <details>
 <summary><b>⚔ Buttons in the ranked war list</b></summary>
 
-On the ranked war page, hovering an enemy's row pops up two small buttons over the right end of their name (on touch screens they are always visible):
+On the ranked war page, hovering an enemy's row pops up two small buttons over the right end of their name. On iPhone/iPad, **long press an enemy's row** instead: a small menu offers ➕ add to / ✕ remove from the watchlist, 📋 copy, ⚔ attack and 👤 profile.
 - **+** puts the player on your watchlist. Once they are on it, it turns into a green **✓** – click it again to remove them.
 - **📋 Copy** puts `Name [ID]` into the clipboard as a link to their profile, plus a plain-text version (`Name [ID] – profile link`) for chats that only take text.
 
@@ -247,7 +247,7 @@ Shows every player's **fair fight score** from [ffscouter.com](https://ffscouter
 - **👤 Profile line:** below the name on a profile: `Fair Fight 3.42 · moderate` in its color and FF Scouter's **battle stats estimate** (`~ 1.24b`), plus the age if the estimate is older than 14 days. One request for that player, then cached.
 - **🏷 Arrow on honor bars:** a small colored arrow on top of every honor bar (chain, faction, war, lists, …). On the bounty list (no honor bars there) the name fields of the target and of the lister ("Listed by") get the same arrow. Left = easy, right = hard: FF 1–2 in the left third, 2–4 in the middle, 4–8 in the right third. The players of a page are loaded in **one** request (up to 100), at most every 10 s, and cached for 30 minutes.
 - **📋 Est column:** an *Est* column after the level in faction member lists and both ranked war lists with FF Scouter's battle stats estimate (`1.15b`), colored by fair fight. Loaded together with the arrows (one request per page, max 100 players). Click *Est* to sort (strongest first, again = weakest first); a click on another column hands sorting back to Torn.
-- **iPhone/iPad:** the same three features. Tap an arrow to see fair fight, battle stats and age for a moment (instead of a tooltip). On the bounty list the names get a small colored `FF 3.4` badge instead of an arrow. In faction member lists *Est* takes the place of *Days* (no room for both). In the ranked war the ➕ / copy buttons sit where the faction badge was, so they no longer cover the name and the arrow.
+- **iPhone/iPad:** the same three features. Tap an arrow to see fair fight, battle stats and age for a moment (instead of a tooltip). On the bounty list the names get a small colored `FF 3.4` badge instead of an arrow. In faction member lists *Est* takes the place of *Days* (no room for both). In the ranked war, ➕ / copy are in a long press menu on the enemy's row, so nothing covers the name and the arrow.
 - If the FF Scouter V2 script is installed too, the tool leaves the bars and profiles it already marks alone, so nothing shows twice.
 
 > The profile line and honor bar arrows are inspired by [FF Scouter V2](https://greasyfork.org/scripts/535292) by xentac, MAVRI, rDacted, Weav3r and Glasnost (GPLv3). Independent implementation, no code copied.
@@ -527,6 +527,7 @@ The script restores its browser backup automatically. If something is still miss
 
 | Version | What's new |
 |---|---|
+| **2.43.0** | iPhone/iPad, ranked war: ➕ / copy moved into a **long press menu** on an enemy's row (watchlist, copy, attack, profile); the faction badge is back. Rows of a list with the *Est* column now always start on their own line, also after switching between the two factions |
 | **2.42.3** | Ranked war: Torn's *Total* row stays at the bottom when sorting by *Est* (it ended up on top and pushed the first row out of line) |
 | **2.42.2** | Ranked war: sorting by *Est* no longer breaks the layout (Torn's *Total* row gets an empty Est cell, rows always clear), and the Est value box sits in line with the level instead of hanging below it |
 | **2.42.1** | iPhone/iPad: the sort arrow of the *Est* column is smaller and stays inside the column; no sticking tooltip on the *Est* header |
