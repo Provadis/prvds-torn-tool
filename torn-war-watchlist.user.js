@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn War Watchlist
 // @namespace    torn-war-watchlist
-// @version      2.43.0
+// @version      2.44.0
 // @description  Ranked war watchlist for Torn: players and whole factions, hospital countdown, last-action colors, FF Scouter, chain timer
 // @author       Provadis
 // @homepageURL  https://github.com/Provadis/prvds-torn-tool
@@ -489,8 +489,6 @@
       warAdd: 'Zur Watchlist hinzufügen',
       warOnList: 'Steht auf der Watchlist – klicken zum Entfernen',
       warCopy: 'Name [ID] mit Profil-Link kopieren',
-      warMenuAdd: '➕ Zur Watchlist',
-      warMenuRemove: '✕ Von der Watchlist nehmen',
       warCopied: 'Kopiert!',
       warCopyFailed: 'Kopieren fehlgeschlagen',
     },
@@ -839,8 +837,6 @@
       warAdd: 'Add to watchlist',
       warOnList: 'On the watchlist – click to remove',
       warCopy: 'Copy name [ID] with profile link',
-      warMenuAdd: '➕ Add to watchlist',
-      warMenuRemove: '✕ Remove from watchlist',
       warCopied: 'Copied!',
       warCopyFailed: 'Copy failed',
     },
@@ -2243,15 +2239,10 @@
       box-shadow: 0 2px 8px rgba(0, 0, 0, .7); }
     html.twl-tdoc .twl-ffline { font-size: 13px; margin: 4px 0 6px; row-gap: 4px; }
     html.twl-tdoc .members-list.twl-est-on .table-cell.days { display: none !important; }
-    /* Touch: long press on an enemy row in the ranked war opens a small menu (watchlist, copy, attack, profile) */
-    html.twl-tdoc .faction-war li[class*="enemy"], html.twl-tdoc .faction-war li[class*="enemy"] a {
-      -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-    #twl-wmenu { position: fixed; z-index: 2147483000; min-width: 170px; padding: 4px; border: 1px solid #ff7518; border-radius: 8px;
-      background: #1b1b1f; box-shadow: 0 6px 20px rgba(0, 0, 0, .8); font: 13px Arial, sans-serif; color: #eee; }
-    #twl-wmenu[hidden] { display: none; }
-    #twl-wmenu button { display: block; box-sizing: border-box; width: 100%; margin: 3px 0 0; padding: 9px 10px; border: 1px solid #3a3a42;
-      border-radius: 6px; background: #26262c; color: #eee; font: bold 13px Arial, sans-serif; text-align: left; }
-    #twl-wmenu button[data-wm="remove"] { color: #ff9a9a; }
+    /* Touch: ➕ and copy as two extra buttons in Torn's mini profile (opens on a long press on a name) */
+    .twl-mpbtn { color: #ff9a3c !important; }
+    .twl-mpbtn.twl-on { color: #4cd964 !important; }
+    .twl-mpbtn svg { width: 60%; height: 60%; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
   `);
   style.id = 'twl-style';
   document.head.appendChild(style);
@@ -4809,7 +4800,7 @@
   }
 
   function decorateWarRows() {
-    if (IS_TOUCH || !modOn('list')) { // touch: long press menu instead; watchlist off: no ➕/copy buttons
+    if (IS_TOUCH || !modOn('list')) { // touch: buttons in Torn's mini profile instead; watchlist off: none
       for (const b of document.querySelectorAll('.twl-war-actions')) b.remove();
       return;
     }
@@ -4943,82 +4934,84 @@
     copyPlayer(box.dataset.name || String(id), id).then(() => done(true), () => done(false));
   }, true);
 
-  // Touch: long press on an enemy row of the ranked war = small menu (watchlist, copy, attack, profile).
-  // Replaces the ➕/copy buttons there, which took room from the name and the FF arrow.
+  // Touch: ➕ (watchlist) and copy as two extra buttons in Torn's mini profile, which opens on a long
+  // press on a player's name – on the ranked war page and everywhere else. Replaces the buttons in the
+  // war rows there, which took room from the name and the FF arrow.
+  const MP_ADD_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  const MP_ON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const MP_COPY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M15 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></svg>';
+  function miniProfileInfo(root) {
+    const atk = root.querySelector('a[href*="user2ID="]');
+    const prof = root.querySelector('a[href*="profiles.php?XID="]');
+    let id = 0;
+    if (atk) id = parseInt(new URL(atk.getAttribute('href'), location.origin).searchParams.get('user2ID'), 10);
+    if (!id && prof) id = parseInt(new URL(prof.getAttribute('href'), location.origin).searchParams.get('XID'), 10);
+    if (!id) return null;
+    const nameEl = root.querySelector('.honor-text:not(.honor-text-svg)');
+    const name = (nameEl && nameEl.textContent.trim()) || String(id);
+    return { id, name };
+  }
+  function decorateMiniProfile() {
+    const root = document.getElementById('profile-mini-root');
+    if (!root) return;
+    const list = root.querySelector('.buttons-list');
+    if (!IS_TOUCH || !modOn('list') || !list) {
+      for (const b of root.querySelectorAll('.twl-mpbtn')) b.remove();
+      return;
+    }
+    const info = miniProfileInfo(root);
+    if (!info) return;
+    let add = list.querySelector('.twl-mpbtn[data-twl="add"]');
+    let copy = list.querySelector('.twl-mpbtn[data-twl="copy"]');
+    if (!add) {
+      add = document.createElement('button');
+      add.type = 'button';
+      add.className = 'profile-button active twl-mpbtn';
+      add.dataset.twl = 'add';
+      copy = document.createElement('button');
+      copy.type = 'button';
+      copy.className = 'profile-button active twl-mpbtn';
+      copy.dataset.twl = 'copy';
+      list.append(add, copy);
+    }
+    const on = shownIds().includes(info.id);
+    const k = `${info.id}|${on}`;
+    if (add.dataset.k !== k) { // only write when something changed (the observer sees these writes)
+      add.dataset.k = k;
+      add.dataset.id = String(info.id);
+      add.classList.toggle('twl-on', on);
+      add.setAttribute('aria-label', t(on ? 'warOnList' : 'warAdd'));
+      add.innerHTML = on ? MP_ON_SVG : MP_ADD_SVG;
+    }
+    if (copy.dataset.id !== String(info.id) || copy.dataset.name !== info.name) {
+      copy.dataset.id = String(info.id);
+      copy.dataset.name = info.name;
+      copy.setAttribute('aria-label', t('warCopy'));
+      copy.innerHTML = MP_COPY_SVG;
+    }
+  }
   if (IS_TOUCH) {
-    const wmenu = document.createElement('div');
-    wmenu.id = 'twl-wmenu';
-    wmenu.hidden = true;
-    document.body.appendChild(wmenu);
-    let wTimer = 0;
-    let wAt = null;
-    let wFired = false;
-    let wSuppressUntil = 0;
-    const wCancel = () => { clearTimeout(wTimer); wAt = null; };
-    const wHide = () => { wmenu.hidden = true; };
-    const openWarMenu = (info, x, y) => {
-      const on = shownIds().includes(info.id);
-      const item = (act, label) => `<button type="button" data-wm="${act}">${esc(label)}</button>`;
-      wmenu.dataset.id = String(info.id);
-      wmenu.dataset.name = info.name;
-      wmenu.innerHTML = `<div class="twl-pm-title">${esc(info.name)} <span>[${info.id}]</span></div>`
-        + item(on ? 'remove' : 'add', t(on ? 'warMenuRemove' : 'warMenuAdd'))
-        + item('copy', t('menuCopy')) + item('attack', t('menuAttack')) + item('profile', t('menuProfile'));
-      wmenu.hidden = false;
-      const w = wmenu.offsetWidth;
-      const h = wmenu.offsetHeight;
-      wmenu.style.left = `${Math.max(6, Math.min(x - w / 2, window.innerWidth - w - 6))}px`;
-      wmenu.style.top = `${Math.max(6, Math.min(y + 14, window.innerHeight - h - 6))}px`;
-    };
-    document.addEventListener('pointerdown', (ev) => {
-      if (!wmenu.hidden && !wmenu.contains(ev.target)) wHide();
-      if (ev.pointerType === 'mouse' || !modOn('list')) return;
-      const li = ev.target instanceof Element ? ev.target.closest(WAR_ROW_SEL) : null;
-      const info = li ? warRowInfo(li) : null;
-      if (!info) return;
-      wCancel();
-      wFired = false;
-      wAt = { x: ev.clientX, y: ev.clientY };
-      wTimer = setTimeout(() => {
-        wFired = true;
-        openWarMenu(info, wAt.x, wAt.y);
-        if (navigator.vibrate) navigator.vibrate(15);
-      }, LONG_PRESS_MS);
-    }, true);
-    document.addEventListener('pointermove', (ev) => {
-      if (wAt && Math.hypot(ev.clientX - wAt.x, ev.clientY - wAt.y) > 10) wCancel();
-    }, true);
-    document.addEventListener('pointerup', () => {
-      if (wFired) wSuppressUntil = Date.now() + 400; // the release must not open the profile
-      wFired = false;
-      wCancel();
-    }, true);
-    document.addEventListener('pointercancel', wCancel, true);
     document.addEventListener('click', (ev) => {
-      if (Date.now() < wSuppressUntil && !wmenu.contains(ev.target)) { ev.preventDefault(); ev.stopPropagation(); }
-    }, true);
-    document.addEventListener('contextmenu', (ev) => {
-      if (ev.target instanceof Element && ev.target.closest(WAR_ROW_SEL) && modOn('list')) ev.preventDefault();
-    }, true);
-    wmenu.addEventListener('click', (ev) => {
-      const b = ev.target.closest('button[data-wm]');
+      const b = ev.target instanceof Element ? ev.target.closest('.twl-mpbtn') : null;
       if (!b) return;
       ev.preventDefault();
       ev.stopPropagation();
-      const id = parseInt(wmenu.dataset.id, 10);
-      switch (b.dataset.wm) {
-        case 'add': addPlayer(id); wHide(); break;
-        case 'remove': removePlayer(id); wHide(); break;
-        case 'copy':
-          copyPlayer(wmenu.dataset.name || String(id), id)
-            .then(() => { b.textContent = `✓ ${t('warCopied')}`; })
-            .catch(() => { b.textContent = t('warCopyFailed'); })
-            .finally(() => setTimeout(wHide, 700));
-          break;
-        case 'attack': wHide(); location.href = `https://www.torn.com/page.php?sid=attack&user2ID=${id}`; break;
-        case 'profile': wHide(); location.href = `https://www.torn.com/profiles.php?XID=${id}`; break;
+      const id = parseInt(b.dataset.id, 10);
+      if (!id) return;
+      if (b.dataset.twl === 'add') {
+        if (shownIds().includes(id)) removePlayer(id);
+        else addPlayer(id);
+        decorateMiniProfile();
+        return;
       }
-    });
+      copyPlayer(b.dataset.name || String(id), id).then(() => {
+        b.innerHTML = MP_ON_SVG;
+        b.classList.add('twl-on');
+      }, () => { b.textContent = '✕'; }).finally(() => setTimeout(() => {
+        b.classList.remove('twl-on');
+        b.innerHTML = MP_COPY_SVG;
+      }, 1200));
+    }, true);
   }
 
   let warTimer = null;
@@ -5026,14 +5019,14 @@
   // second (timer, rows); reacting to them would re-measure the header constantly (iOS jank).
   const ownNode = (n) => panel.contains(n) || headerBtn.contains(n) || headerTimer.contains(n)
     || (n.id && n.id.startsWith('twl-'))
-    || (n.nodeType === 1 && !!n.closest('.twl-ffline, .twl-ffarrow, .twl-est, .twl-est-h'));
+    || (n.nodeType === 1 && !!n.closest('.twl-ffline, .twl-ffarrow, .twl-est, .twl-est-h, .twl-mpbtn'));
   new MutationObserver((muts) => {
     // own FF line / arrows being added or removed (target is Torn's element) don't count either
-    const ownFf = (m) => [...m.addedNodes, ...m.removedNodes].every((x) => x.nodeType === 1 && x.matches('.twl-ffline, .twl-ffarrow, .twl-est, .twl-est-h'))
+    const ownFf = (m) => [...m.addedNodes, ...m.removedNodes].every((x) => x.nodeType === 1 && x.matches('.twl-ffline, .twl-ffarrow, .twl-est, .twl-est-h, .twl-mpbtn'))
       && m.addedNodes.length + m.removedNodes.length > 0;
     if (muts.every((m) => ownNode(m.target) || ownFf(m))) return;
     if (warTimer) return;
-    warTimer = setTimeout(() => { warTimer = null; decorateWarRows(); decorateHonorBars(); syncHeaderMode(); }, 200);
+    warTimer = setTimeout(() => { warTimer = null; decorateWarRows(); decorateHonorBars(); decorateMiniProfile(); syncHeaderMode(); }, 200);
   }).observe(document.body, { childList: true, subtree: true });
   decorateWarRows();
   decorateHonorBars();
