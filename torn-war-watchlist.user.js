@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn War Watchlist
 // @namespace    torn-war-watchlist
-// @version      2.42.0
+// @version      2.42.1
 // @description  Ranked war watchlist for Torn: players and whole factions, hospital countdown, last-action colors, FF Scouter, chain timer
 // @author       Provadis
 // @homepageURL  https://github.com/Provadis/prvds-torn-tool
@@ -2215,6 +2215,8 @@
     .faction-war .twl-est-on .twl-est { float: left; box-sizing: border-box; width: 36px !important; height: 20px; margin: 7px 2px;
       padding: 0 !important; border-radius: 3px; font-size: 11px; line-height: 20px; }
     .twl-est-on .twl-est-h { cursor: pointer; white-space: nowrap; }
+    .twl-est-dir { font-size: 8px; margin-left: 2px; vertical-align: 1px; }
+    html.twl-tdoc .members-list.twl-est-on .twl-est-h { padding-left: 0 !important; padding-right: 0 !important; overflow: hidden; }
     .faction-war .twl-est-on .twl-est-h { width: 40px !important; padding: 0 !important; font-size: 12px; }
     .faction-war .twl-est-on .level:not(.twl-est):not(.twl-est-h) { width: 29px !important; }
     .faction-war .twl-est-on .status { width: 50px !important; }
@@ -4097,9 +4099,12 @@
         hdrLvl.after(h);
       }
       const dir = estSort[war ? 'war' : 'fac'];
-      const label = dir === 1 ? 'Est ▼' : dir === -1 ? 'Est ▲' : 'Est';
-      if (h.textContent !== label) h.textContent = label;
-      h.title = t('estSortTip');
+      // small arrow right after "Est", so it fits the narrow column on the phone
+      if (h.dataset.dir !== String(dir)) {
+        h.dataset.dir = String(dir);
+        h.innerHTML = `Est${dir ? `<span class="twl-est-dir">${dir === 1 ? '▼' : '▲'}</span>` : ''}`;
+      }
+      if (!IS_TOUCH) h.title = t('estSortTip'); // on iOS a tapped tooltip stays open
       const rows = [...list.querySelectorAll(war ? 'li.enemy, li.your' : '.table-body > .table-row')];
       for (const row of rows) {
         let lvl = null;
