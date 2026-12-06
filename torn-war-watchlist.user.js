@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn War Watchlist
 // @namespace    torn-war-watchlist
-// @version      2.36.0
+// @version      2.37.0
 // @description  Ranked war watchlist for Torn: players and whole factions, hospital countdown, last-action colors, FF Scouter, chain timer
 // @author       Provadis
 // @homepageURL  https://github.com/Provadis/prvds-torn-tool
@@ -96,6 +96,8 @@
     collapsed: isBool,
     collapsedGroups: isObj,
     ffOn: isBool,
+    ffProfileOn: isBool,
+    ffHonorOn: isBool,
     ffKey: (v) => typeof v === 'string',
     tsKey: (v) => typeof v === 'string',
     lang: (v) => v === 'de' || v === 'en',
@@ -339,6 +341,18 @@
       hitsTip: 'Leiste mit deinen erfolgreichen Angriffen seit 00:00 TCT',
       nyanTip: 'Ab und zu läuft Nyan Cat am Rahmen entlang',
       pauseTip: 'Keine automatischen API-Abfragen, solange an',
+      tileFfProfile: 'Profil-Zeile',
+      tileFfHonor: 'Pfeil auf Honor-Bars',
+      ffProfileTip: 'Fair Fight und geschätzte Battle Stats unter dem Namen auf Profilseiten',
+      ffHonorTip: 'Farbiger Pfeil auf jeder Honor-Bar: links = leicht, rechts = schwer (Chain, Faction, War, Listen …)',
+      featNeedsFf: 'Braucht „FF Scouter“ an und einen registrierten FF-Key.',
+      exSound: 'Piep ab 1:30 → schneller ab 0:30 → 💥 bei 0',
+      exNyan: 'nur Deko',
+      exPause: 'Watchlist, Hits und FF aktualisieren nicht automatisch',
+      ffLineFrom: 'PRVDS Torn Tool · Daten von ffscouter.com',
+      ffLineLoading: 'lädt …',
+      ffLineNoData: 'keine Daten',
+      ffLineNoKey: 'Kein FF-Scouter-Key – im Tool unter Einstellungen → Keys setzen',
       customInterval: (s) => `eigener Wert: ${s} s`,
       version: (v) => `Version ${v}`,
       checkUpdates: '🔄 Nach Updates suchen',
@@ -665,6 +679,18 @@
       hitsTip: 'Strip with your successful attacks since 00:00 TCT',
       nyanTip: 'Every now and then Nyan Cat runs along the border',
       pauseTip: 'No automatic API requests while on',
+      tileFfProfile: 'Profile line',
+      tileFfHonor: 'Arrow on honor bars',
+      ffProfileTip: 'Fair fight and estimated battle stats below the name on profile pages',
+      ffHonorTip: 'Colored arrow on every honor bar: left = easy, right = hard (chain, faction, war, lists …)',
+      featNeedsFf: 'Needs "FF Scouter" on and a registered FF key.',
+      exSound: 'beep from 1:30 → faster from 0:30 → 💥 at 0',
+      exNyan: 'just decoration',
+      exPause: 'watchlist, hits and FF don\'t update automatically',
+      ffLineFrom: 'PRVDS Torn Tool · data from ffscouter.com',
+      ffLineLoading: 'loading …',
+      ffLineNoData: 'no data',
+      ffLineNoKey: 'No FF Scouter key – set it in the tool under Settings → Keys',
       customInterval: (s) => `custom value: ${s} s`,
       version: (v) => `Version ${v}`,
       checkUpdates: '🔄 Check for updates',
@@ -2089,6 +2115,57 @@
     .twl-war-btn.twl-on { background: #1f7a35; border-color: #2ea44f; color: #fff; }
     .twl-war-btn.twl-on:hover { background: #a3191c; border-color: #ff5a5a; }
     .twl-war-btn svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2; }
+    /* Settings > Features on the PC: a list with a short description and a small example per switch.
+       Touch keeps the tile grid unchanged (description, example, switch and the PC-only rows are hidden there). */
+    .twl-fd, .twl-fx, .twl-fsw, .twl-fpc, .twl-fneed { display: none; }
+    #twl-panel.twl-touch .twl-pc-only { display: none !important; }
+    #twl-panel:not(.twl-touch) .twl-tiles.twl-feat { display: flex; flex-direction: column; gap: 0; }
+    #twl-panel:not(.twl-touch) .twl-feat button.twl-tile { display: grid; grid-template-columns: 22px 1fr auto;
+      grid-template-areas: "ic lb sw" "ic fd sw" "ic fx fx"; align-items: start; justify-items: start; column-gap: 8px; row-gap: 1px;
+      min-height: 0; width: 100%; padding: 8px 2px; border: 0; border-bottom: 1px solid #2e2e34; border-radius: 0;
+      background: none; box-shadow: none; color: #eee; text-align: left; cursor: pointer; }
+    #twl-panel:not(.twl-touch) .twl-feat button.twl-tile:active { transform: none; }
+    #twl-panel:not(.twl-touch) .twl-feat button.twl-tile:hover:not(:disabled) { background: #232329; filter: none; }
+    #twl-panel:not(.twl-touch) .twl-feat button.twl-tile.twl-fsub { width: calc(100% - 30px); margin-left: 30px;
+      padding-left: 8px; border-left: 2px solid #5a3a1c; }
+    #twl-panel:not(.twl-touch) .twl-feat .twl-ic { grid-area: ic; font-size: 17px; line-height: 20px; justify-self: center; }
+    #twl-panel:not(.twl-touch) .twl-feat .twl-lb { grid-area: lb; font-size: 12px; line-height: 20px; }
+    #twl-panel:not(.twl-touch) .twl-feat .twl-pill { display: none; }
+    #twl-panel:not(.twl-touch) .twl-feat .twl-fd { display: block; grid-area: fd; font-size: 10.5px; line-height: 1.3; color: #999; font-weight: normal; }
+    #twl-panel:not(.twl-touch) .twl-feat .twl-fx { display: flex; grid-area: fx; flex-wrap: wrap; align-items: center; gap: 5px;
+      margin-top: 4px; font-size: 10.5px; color: #bbb; font-weight: normal; }
+    #twl-panel:not(.twl-touch) .twl-feat .twl-fpc { display: inline-block; margin-left: 5px; padding: 0 4px; border-radius: 4px;
+      background: #2b3a55; color: #9cc3ff; font-size: 8.5px; line-height: 14px; vertical-align: 1px; }
+    #twl-panel:not(.twl-touch) .twl-feat .twl-fsw { display: block; grid-area: sw; position: relative; width: 32px; height: 18px;
+      margin-top: 1px; border-radius: 9px; background: #444; transition: background .15s; }
+    .twl-fsw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #bbb; transition: left .15s; }
+    .twl-on > .twl-fsw { background: #ff7518 !important; }
+    .twl-on > .twl-fsw::after { left: 16px; background: #fff; }
+    #twl-panel:not(.twl-touch) .twl-fneed { display: block; margin: 3px 0 5px 40px; font-size: 10px; color: #e6a23c; }
+    #twl-panel .twl-fneed[hidden] { display: none !important; }
+    .twl-fchip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px; border: 1px solid #333; border-radius: 4px;
+      background: #141417; max-width: 100%; box-sizing: border-box; flex-wrap: wrap; }
+    .twl-fff { padding: 0 4px; border-radius: 3px; color: #111; }
+    .twl-fred { color: #ff5a5a; }
+    .twl-frain { width: 44px; height: 7px; border-radius: 4px; background: linear-gradient(90deg, #f33, #f93, #ff3, #3f3, #39f, #93f); }
+    .twl-fhb { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 84px; height: 14px;
+      margin-top: 3px; border-radius: 2px; background: linear-gradient(90deg, #4a4f5a, #2f333b 45%, #555b66); box-shadow: inset 0 0 0 1px #000;
+      color: #fff; font: bold 8.5px Verdana, Arial, sans-serif; }
+    .twl-fhb i { position: absolute; top: -4px; width: 0; height: 0; border: 5px solid transparent; border-top: 7px solid; border-bottom: 0;
+      transform: translateX(-50%); }
+    /* FF Scouter on Torn's pages (PC only): line below the name on profiles, arrow on honor bars */
+    .twl-ffline { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; clear: both; margin: 6px 0 2px; font: 12px Arial, sans-serif; }
+    .twl-ffl-p { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 4px;
+      background: #ff7518; color: #fff; font: bold 10px Arial, sans-serif; }
+    .twl-ffl-b { padding: 1px 6px; border-radius: 4px; font-weight: bold; color: #111; }
+    .twl-ffl-bs { background: #e8e8ec; }
+    .twl-ffl-none { background: #444; color: #fff; }
+    .twl-ffl-age { color: #e6a23c; font-size: 11px; }
+    .twl-ffl-muted { font-style: italic; opacity: .75; }
+    .twl-ffl-err { color: #e05050; }
+    .twl-ffhon { position: relative; }
+    .twl-ffarrow { position: absolute; top: 0; z-index: 2; width: 16px; height: 10px; transform: translate(-50%, -40%); line-height: 0; }
+    .twl-ffarrow svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .6)); }
   `);
   style.id = 'twl-style';
   document.head.appendChild(style);
@@ -2238,13 +2315,16 @@
       <div class="twl-spage" hidden>
         <div class="twl-sgrid">
           <div class="twl-sec" data-i18n="secFeatures"></div>
-          <div class="twl-tiles">
-            <button type="button" class="twl-tile" data-act="tile" data-for=".twl-chain-toggle" data-i18n-tip="chainTip"><span class="twl-pill"></span><span class="twl-ic">⛓</span><span class="twl-lb" data-i18n="tileChain"></span></button>
-            <button type="button" class="twl-tile" data-act="tile" data-for=".twl-ff-toggle" data-i18n-tip="ffTip"><span class="twl-pill"></span><span class="twl-ic">📊</span><span class="twl-lb">FF Scouter</span></button>
-            <button type="button" class="twl-tile" data-act="tile" data-for=".twl-hits-toggle" data-i18n-tip="hitsTip"><span class="twl-pill"></span><span class="twl-ic">🎯</span><span class="twl-lb">Today's Hits</span></button>
-            <button type="button" class="twl-tile" data-act="tile" data-for=".twl-sound-toggle" data-i18n-tip="soundTitle"><span class="twl-pill"></span><span class="twl-ic">💣</span><span class="twl-lb" data-i18n="tileSound"></span></button>
-            <button type="button" class="twl-tile" data-act="tile" data-for=".twl-nyan-toggle" data-i18n-tip="nyanTip"><span class="twl-pill"></span><span class="twl-ic">🌈</span><span class="twl-lb">Nyan Cat</span></button>
-            <button type="button" class="twl-tile" data-act="pause" data-tile="pause" data-i18n-tip="pauseTip"><span class="twl-pill"></span><span class="twl-ic">⏸</span><span class="twl-lb" data-i18n="tilePaused"></span></button>
+          <div class="twl-tiles twl-feat">
+            <button type="button" class="twl-tile" data-act="tile" data-for=".twl-chain-toggle" data-i18n-tip="chainTip"><span class="twl-pill"></span><span class="twl-ic">⛓</span><span class="twl-lb" data-i18n="tileChain"></span><span class="twl-fd" data-i18n="chainTip"></span><span class="twl-fx"><span class="twl-fchip">⛓ 142 · <b class="twl-fred">01:12</b></span></span><span class="twl-fsw"></span></button>
+            <button type="button" class="twl-tile" data-act="tile" data-for=".twl-ff-toggle" data-i18n-tip="ffTip"><span class="twl-pill"></span><span class="twl-ic">📊</span><span class="twl-lb">FF Scouter</span><span class="twl-fd" data-i18n="ffTip"></span><span class="twl-fx"><span class="twl-fchip">GhostRider <b class="twl-fff" style="background:hsl(198, 90%, 65%)">1.40</b></span><span class="twl-fchip">Skelly <b class="twl-fff" style="background:hsl(69, 90%, 65%)">3.75</b></span></span><span class="twl-fsw"></span></button>
+            <button type="button" class="twl-tile twl-fsub twl-pc-only" data-act="ff-opt" data-k="ffProfileOn" data-i18n-tip="ffProfileTip"><span class="twl-pill"></span><span class="twl-ic">👤</span><span class="twl-lb"><span data-i18n="tileFfProfile"></span><span class="twl-fpc">PC</span></span><span class="twl-fd" data-i18n="ffProfileTip"></span><span class="twl-fx"><span class="twl-fchip">FF <b class="twl-fff" style="background:hsl(87, 90%, 65%)">3.42</b> BS <b class="twl-fff" style="background:#e8e8ec">~1.24b</b></span></span><span class="twl-fsw"></span></button>
+            <button type="button" class="twl-tile twl-fsub twl-pc-only" data-act="ff-opt" data-k="ffHonorOn" data-i18n-tip="ffHonorTip"><span class="twl-pill"></span><span class="twl-ic">🏷</span><span class="twl-lb"><span data-i18n="tileFfHonor"></span><span class="twl-fpc">PC</span></span><span class="twl-fd" data-i18n="ffHonorTip"></span><span class="twl-fx"><span class="twl-fhb">PumpkinKing<i style="left:10%;border-top-color:hsl(204, 90%, 65%)"></i></span><span class="twl-fhb">Skelly<i style="left:83%;border-top-color:hsl(0, 90%, 65%)"></i></span></span><span class="twl-fsw"></span></button>
+            <div class="twl-fneed twl-pc-only" data-i18n="featNeedsFf"></div>
+            <button type="button" class="twl-tile" data-act="tile" data-for=".twl-hits-toggle" data-i18n-tip="hitsTip"><span class="twl-pill"></span><span class="twl-ic">🎯</span><span class="twl-lb">Today's Hits</span><span class="twl-fd" data-i18n="hitsTip"></span><span class="twl-fx"><span class="twl-fchip twl-fx-hits"></span></span><span class="twl-fsw"></span></button>
+            <button type="button" class="twl-tile" data-act="tile" data-for=".twl-sound-toggle" data-i18n-tip="soundTitle"><span class="twl-pill"></span><span class="twl-ic">💣</span><span class="twl-lb" data-i18n="tileSound"></span><span class="twl-fd" data-i18n="soundTitle"></span><span class="twl-fx"><span class="twl-fchip">🔊 <span data-i18n="exSound"></span></span></span><span class="twl-fsw"></span></button>
+            <button type="button" class="twl-tile" data-act="tile" data-for=".twl-nyan-toggle" data-i18n-tip="nyanTip"><span class="twl-pill"></span><span class="twl-ic">🌈</span><span class="twl-lb">Nyan Cat</span><span class="twl-fd" data-i18n="nyanTip"></span><span class="twl-fx"><span class="twl-frain"></span><span data-i18n="exNyan"></span></span><span class="twl-fsw"></span></button>
+            <button type="button" class="twl-tile" data-act="pause" data-tile="pause" data-i18n-tip="pauseTip"><span class="twl-pill"></span><span class="twl-ic">⏸</span><span class="twl-lb" data-i18n="tilePaused"></span><span class="twl-fd" data-i18n="pauseTip"></span><span class="twl-fx"><span class="twl-fchip" data-i18n="exPause"></span></span><span class="twl-fsw"></span></button>
           </div>
           <div class="twl-sec" data-i18n="secKeys"></div>
           <div class="twl-tiles twl-tiles-2">
@@ -2741,6 +2821,7 @@
     return {
       text: `${ff.toFixed(2)}${old ? '?' : ''}`,
       cls: '',
+      label,
       color: `hsl(${Math.round(220 - frac * 220)}, 90%, 65%)`,
       title: `Fair Fight ${ff.toFixed(2)} (${label})`
         + (d.bs ? `\n${t('ffStats', d.bs)}` : '')
@@ -2981,6 +3062,7 @@
     footRate.textContent = paused || !getKey() ? '' : rate.textContent;
     footRate.title = rate.title;
     footRate.classList.toggle('twl-warn', perMin > 60);
+    decorateProfileFf(); // PC: FF line on profile pages (no-op when off)
   }
 
   panel.addEventListener('click', (ev) => {
@@ -3119,6 +3201,11 @@
         syncGrid();
         break;
       }
+      case 'ff-opt': // PC: FF Scouter on Torn's pages (profile line / honor bar arrows)
+        GM_setValue(btn.dataset.k, !GM_getValue(btn.dataset.k, false));
+        syncGrid();
+        decorateFfPage();
+        break;
       case 'tf-toggle': {
         const k = btn.dataset.k;
         GM_setValue(k, !tfOpt()[{ tfInactive: 'inactive', tfNoFaction: 'noFaction', tfOkayOnly: 'okayOnly' }[k]]);
@@ -3647,21 +3734,143 @@
   const BADGE_SWITCH_MS = 2000;
   const PROFILE_FF_RETRY_MS = 15000;
   let profileFfTry = { id: null, at: 0 };
-  function profileFfBadge() {
-    const id = currentProfileId();
-    if (!id || !ffEnabled() || !getFfKey()) return null;
+  // Cached FF data of the viewed profile. Not cached (or older than 30 min): fetch just this
+  // player, at most every 15 s. Shared by the touch header badge and the PC profile line.
+  function ensureProfileFf(id) {
     const d = getFfCache()[id];
-    // Not cached (or older than 30 min): fetch just this player, at most every 15 s
     if ((!d || Date.now() - d.fetched > FF_MAX_AGE_MS) && !ffLoading
         && (profileFfTry.id !== id || Date.now() - profileFfTry.at > PROFILE_FF_RETRY_MS)) {
       profileFfTry = { id, at: Date.now() };
       refreshFF([id]).then(render).catch(() => {});
     }
+    return d;
+  }
+  function profileFfBadge() {
+    const id = currentProfileId();
+    if (!id || !ffEnabled() || !getFfKey()) return null;
+    const d = ensureProfileFf(id);
     if (!d) return ffLoading ? { text: 'FF …', color: '#bbb' } : null; // failed (e.g. key not registered): no badge
     const f = ffInfo(d, Math.floor(Date.now() / 1000));
     if (!f.color) return null; // FF Scouter has no estimate for this player
     // bs = FF Scouter's battle stats estimate (e.g. "1.2b"), same response, no extra call
     return { text: `FF ${f.text}`, color: f.color, bs: d.bs ? `BS ${d.bs}` : '' };
+  }
+
+  // ---- FF Scouter on Torn's pages (PC only) -------------------------------------------------
+  // Idea and placement inspired by "FF Scouter V2" by xentac [3354782], MAVRI [2402357],
+  // rDacted [2670953], Weav3r [1853324] and Glasnost [1844049] (GPLv3,
+  // https://greasyfork.org/scripts/535292). Independent implementation, no code copied.
+  // Data: ffscouter.com, through refreshFF() and the shared FF cache (no extra Torn API calls).
+  // Pages where FF Scouter V2 itself already shows its data are left alone (no duplicates).
+  const ffProfileOn = () => !IS_TOUCH && ffEnabled() && GM_getValue('ffProfileOn', false);
+  const ffHonorOn = () => !IS_TOUCH && ffEnabled() && GM_getValue('ffHonorOn', false);
+  const HONOR_FETCH_GAP_MS = 10000;      // at most one honor-bar request every 10 s …
+  const HONOR_ERR_GAP_MS = 5 * 60000;    // … and every 5 min while FF Scouter reports an error
+  const HONOR_MAX_BARS = 500;            // safety cap per pass
+
+  // Position on the bar: FF 1–2 → left third, 2–4 → middle third, 4–8 → right third (8+ = far right)
+  function ffPct(ff) {
+    const f = Math.min(Math.max(ff, 1), 8);
+    return f < 2 ? (f - 1) * 33 : f < 4 ? 33 + (f - 2) / 2 * 33 : 66 + (f - 4) / 4 * 34;
+  }
+
+  // Line below the name on profiles.php: "Fair Fight [3.42 · moderate]  Battle Stats [~ 1.24b]"
+  function profileFfLineHtml(id) {
+    const p = `<span class="twl-ffl-p" title="${esc(t('ffLineFrom'))}">P</span><b>Fair Fight:</b>`;
+    if (!getFfKey()) return `${p} <span class="twl-ffl-err">${esc(t('ffLineNoKey'))}</span>`;
+    const d = ensureProfileFf(id);
+    if (!d) {
+      const err = GM_getValue('ffError', '');
+      return err && !ffLoading ? `${p} <span class="twl-ffl-err">${esc(err)}</span>`
+        : `${p} <span class="twl-ffl-muted">${esc(t('ffLineLoading'))}</span>`;
+    }
+    const now = Math.floor(Date.now() / 1000);
+    const f = ffInfo(d, now);
+    if (!f.color) return `${p} <span class="twl-ffl-b twl-ffl-none">${esc(t('ffLineNoData'))}</span>`;
+    const old = d.upd && now - d.upd > FF_OLD_S;
+    return `${p} <span class="twl-ffl-b" style="background:${f.color}">${Number(d.ff).toFixed(2)} · ${esc(f.label)}</span>`
+      + (d.bs ? ` <b>Battle Stats:</b> <span class="twl-ffl-b twl-ffl-bs">~ ${esc(d.bs)}</span>` : '')
+      + (old ? ` <span class="twl-ffl-age">${esc(t('ffAge', formatAge(Math.max(0, now - d.upd)), true))}</span>` : '');
+  }
+
+  function decorateProfileFf() {
+    if (IS_TOUCH) return; // mobile stays exactly as before
+    let line = document.querySelector('.twl-ffline');
+    const id = currentProfileId();
+    if (!id || !ffProfileOn() || document.querySelector('.ffscouter-info-line')) {
+      if (line) line.remove();
+      return;
+    }
+    const h4 = document.querySelector('.content-title h4');
+    if (!h4) return; // header not rendered yet – the next tick tries again
+    if (!line) {
+      line = document.createElement('div');
+      line.className = 'twl-ffline';
+      const links = h4.parentNode.querySelector('.links-top-wrap');
+      (links || h4).after(line);
+    }
+    setHtml(line, profileFfLineHtml(id));
+  }
+
+  function honorBarId(bar) {
+    const a = bar.closest('a[href*="XID="]') || bar.querySelector('a[href*="XID="]');
+    if (!a) return null;
+    const id = parseInt(new URL(a.getAttribute('href'), location.origin).searchParams.get('XID'), 10);
+    return Number.isFinite(id) && id > 0 ? id : null;
+  }
+
+  // Colored arrow on every honor bar: position = difficulty (left easy, right hard), color = the
+  // watchlist's FF color. Missing players are fetched in one batched request (max 100 per request).
+  let honorFetchAt = 0;
+  function decorateHonorBars() {
+    if (IS_TOUCH) return; // mobile stays exactly as before
+    if (!ffHonorOn() || !getFfKey()) {
+      for (const a of document.querySelectorAll('.twl-ffarrow')) a.remove();
+      for (const b of document.querySelectorAll('.twl-ffhon')) b.classList.remove('twl-ffhon');
+      return;
+    }
+    const bars = document.querySelectorAll('.honor-text-wrap');
+    if (!bars.length) return;
+    const cache = getFfCache();
+    const now = Math.floor(Date.now() / 1000);
+    const missing = new Set();
+    let n = 0;
+    for (const bar of bars) {
+      if (panel.contains(bar)) continue;
+      if (++n > HONOR_MAX_BARS) break;
+      let arrow = null;
+      for (const c of bar.children) if (c.classList.contains('twl-ffarrow')) arrow = c;
+      const id = bar.classList.contains('ffscouter-gauge') ? null : honorBarId(bar); // FF Scouter V2 already marks it
+      const d = id ? cache[id] : null;
+      if (id && (!d || Date.now() - d.fetched > FF_MAX_AGE_MS)) missing.add(id);
+      const f = d ? ffInfo(d, now) : null;
+      if (!f || !f.color) {
+        if (arrow) arrow.remove();
+        continue;
+      }
+      const k = `${id}|${f.text}`;
+      if (arrow && arrow.dataset.k === k) continue; // React may reuse a bar for another player
+      if (!arrow) {
+        arrow = document.createElement('span');
+        arrow.className = 'twl-ffarrow';
+        bar.appendChild(arrow);
+      }
+      bar.classList.add('twl-ffhon');
+      arrow.dataset.k = k;
+      arrow.title = f.title;
+      arrow.style.left = `calc(8px + ${ffPct(Number(d.ff)).toFixed(1)} * (100% - 16px) / 100)`;
+      arrow.innerHTML = `<svg viewBox="0 0 20 13" aria-hidden="true"><path d="M1,1 H19 L10,12 Z" fill="${f.color}" stroke="#000" stroke-width="1.3"/></svg>`;
+    }
+    const gap = GM_getValue('ffError', '') ? HONOR_ERR_GAP_MS : HONOR_FETCH_GAP_MS;
+    if (missing.size && !ffLoading && Date.now() - honorFetchAt > gap) {
+      honorFetchAt = Date.now();
+      refreshFF([...missing].slice(0, FF_CHUNK)).then(decorateHonorBars).catch(() => {});
+    }
+  }
+
+  function decorateFfPage() {
+    decorateProfileFf();
+    decorateHonorBars();
   }
 
   function updateChain() {
@@ -3915,6 +4124,7 @@
     GM_setValue('ffOn', ffToggle.checked);
     if (ffToggle.checked) refreshFF(shownIds()).then(render);
     render();
+    decorateFfPage();
   });
 
   const hitsToggle = $('.twl-hits-toggle');
@@ -4148,6 +4358,12 @@
     const setText = (el, txt) => { if (el.textContent !== txt) el.textContent = txt; };
     for (const tile of panel.querySelectorAll('.twl-tile[data-for]')) setOn(tile, $(tile.dataset.for).checked);
     setOn($('.twl-tile[data-tile="pause"]'), isPaused());
+    for (const tile of panel.querySelectorAll('[data-act="ff-opt"]')) {
+      setOn(tile, GM_getValue(tile.dataset.k, false));
+      tile.disabled = !ffEnabled();
+    }
+    $('.twl-fneed').hidden = ffEnabled();
+    setText($('.twl-fx-hits'), t('hitsStrip', 7));
 
     const key = $('.twl-g-key');
     setText(key, getKey() ? `✓ ${t('apiKeySet')}` : t('apiKeyMissing'));
@@ -4414,13 +4630,18 @@
   // Only changes from Torn's page matter here – the panel and the header badge change every
   // second (timer, rows); reacting to them would re-measure the header constantly (iOS jank).
   const ownNode = (n) => panel.contains(n) || headerBtn.contains(n) || headerTimer.contains(n)
-    || (n.id && n.id.startsWith('twl-'));
+    || (n.id && n.id.startsWith('twl-'))
+    || (n.nodeType === 1 && !!n.closest('.twl-ffline, .twl-ffarrow'));
   new MutationObserver((muts) => {
-    if (muts.every((m) => ownNode(m.target))) return;
+    // own FF line / arrows being added or removed (target is Torn's element) don't count either
+    const ownFf = (m) => [...m.addedNodes, ...m.removedNodes].every((x) => x.nodeType === 1 && x.matches('.twl-ffline, .twl-ffarrow'))
+      && m.addedNodes.length + m.removedNodes.length > 0;
+    if (muts.every((m) => ownNode(m.target) || ownFf(m))) return;
     if (warTimer) return;
-    warTimer = setTimeout(() => { warTimer = null; decorateWarRows(); syncHeaderMode(); }, 200);
+    warTimer = setTimeout(() => { warTimer = null; decorateWarRows(); decorateHonorBars(); syncHeaderMode(); }, 200);
   }).observe(document.body, { childList: true, subtree: true });
   decorateWarRows();
+  decorateHonorBars();
 
   // Apply changes from other tabs
   GM_addValueChangeListener('nyan', (_k, _o, _n, remote) => { if (remote) applyNyan(); });
@@ -4436,7 +4657,9 @@
   GM_addValueChangeListener('hitsOn', (_k, _o, n, remote) => { if (remote) hitsToggle.checked = n; });
   GM_addValueChangeListener('chainOn', (_k, _o, n, remote) => { if (remote) chainToggle.checked = n; });
   GM_addValueChangeListener('soundOn', (_k, _o, n, remote) => { if (remote) soundToggle.checked = n; });
-  GM_addValueChangeListener('ffOn', (_k, _o, n, remote) => { if (remote) { ffToggle.checked = n; render(); } });
+  GM_addValueChangeListener('ffOn', (_k, _o, n, remote) => { if (remote) { ffToggle.checked = n; render(); } decorateFfPage(); });
+  GM_addValueChangeListener('ffProfileOn', (_k, _o, _n, remote) => { if (remote) { syncGrid(); decorateProfileFf(); } });
+  GM_addValueChangeListener('ffHonorOn', (_k, _o, _n, remote) => { if (remote) { syncGrid(); decorateHonorBars(); } });
   GM_addValueChangeListener('lang', (_k, _o, _n, remote) => { if (remote) { applyLang(); render(); } });
   GM_addValueChangeListener('view', (_k, _o, _n, remote) => { if (remote) { viewSelect.value = getView(); render(); } });
   GM_addValueChangeListener('soundVol', (_k, _o, n, remote) => {
