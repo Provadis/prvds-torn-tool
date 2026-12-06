@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn War Watchlist
 // @namespace    torn-war-watchlist
-// @version      2.42.2
+// @version      2.42.3
 // @description  Ranked war watchlist for Torn: players and whole factions, hospital countdown, last-action colors, FF Scouter, chain timer
 // @author       Provadis
 // @homepageURL  https://github.com/Provadis/prvds-torn-tool
@@ -4157,6 +4157,13 @@
         cell.title = f && f.color ? f.title : '';
       }
       if (dir) sortEstRows(rows, dir);
+      if (war) {
+        // Torn renders its "Total" row last. Sorting appends the player rows after it, so it would
+        // end up on top (and stay there when Torn sorts again) – keep it at the end.
+        for (const li of list.querySelectorAll('ul[class*="members-list"] > li:not(.enemy):not(.your)')) {
+          if (li.querySelector(':scope > [class*="total"]') && li.nextElementSibling) li.parentElement.appendChild(li);
+        }
+      }
     }
   }
 

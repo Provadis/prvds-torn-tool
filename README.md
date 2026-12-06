@@ -4,7 +4,7 @@
 
 **Keep an eye on your ranked war targets: who is online, who is in hospital, how strong they are and how much time the chain has left – all in one small panel right inside Torn. On the PC and on your iPhone.**
 
-[![Version](https://img.shields.io/badge/version-2.42.2-ff7518?style=for-the-badge)](https://raw.githubusercontent.com/Provadis/prvds-torn-tool/main/torn-war-watchlist.user.js)
+[![Version](https://img.shields.io/badge/version-2.42.3-ff7518?style=for-the-badge)](https://raw.githubusercontent.com/Provadis/prvds-torn-tool/main/torn-war-watchlist.user.js)
 [![Tampermonkey](https://img.shields.io/badge/Tampermonkey-Userscript-00485B?style=for-the-badge&logo=tampermonkey&logoColor=white)](https://www.tampermonkey.net/)
 [![Language](https://img.shields.io/badge/UI-EN%20%7C%20DE-1b1b1f?style=for-the-badge)](#-features)
 [![License](https://img.shields.io/badge/license-MIT-2ea44f?style=for-the-badge)](LICENSE)
@@ -527,6 +527,7 @@ The script restores its browser backup automatically. If something is still miss
 
 | Version | What's new |
 |---|---|
+| **2.42.3** | Ranked war: Torn's *Total* row stays at the bottom when sorting by *Est* (it ended up on top and pushed the first row out of line) |
 | **2.42.2** | Ranked war: sorting by *Est* no longer breaks the layout (Torn's *Total* row gets an empty Est cell, rows always clear), and the Est value box sits in line with the level instead of hanging below it |
 | **2.42.1** | iPhone/iPad: the sort arrow of the *Est* column is smaller and stays inside the column; no sticking tooltip on the *Est* header |
 | **2.42.0** | **FF Scouter on Torn's pages now on iPhone/iPad too:** profile line, honor bar arrows (tap for details), FF badge on bounty names and the sortable *Est* column (replaces *Days* in faction lists on the phone). The three switches show up in the settings on touch. Ranked war on touch: ➕ / copy moved to the faction badge's place so they don't cover the name |
