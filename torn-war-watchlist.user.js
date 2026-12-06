@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn War Watchlist
 // @namespace    torn-war-watchlist
-// @version      2.37.0
+// @version      2.38.0
 // @description  Ranked war watchlist for Torn: players and whole factions, hospital countdown, last-action colors, FF Scouter, chain timer
 // @author       Provadis
 // @homepageURL  https://github.com/Provadis/prvds-torn-tool
@@ -49,9 +49,13 @@
   // Current page: menu, list or honors. Saved in GM "tab"; "Start page: menu" ignores it on load.
   const getStartPage = () => (GM_getValue('startPage', 'last') === 'menu' ? 'menu' : 'last');
   const PAGES = ['menu', 'list', 'honors', 'medals', 'training', 'apilog'];
+  // Menu tiles that can be switched off (⚙ → Menu tiles). Off = tile hidden and no requests for it;
+  // its stored data (lists, caches, history) stays untouched, so it's all back when switched on again.
+  const MODS = { list: 'modList', honors: 'modHonors', medals: 'modMedals', training: 'modTraining', tf: 'modTf' };
+  const modOn = (m) => GM_getValue(MODS[m], true);
   const savedTab = () => { const v = GM_getValue('tab', 'list'); return PAGES.includes(v) ? v : 'list'; };
   let curTab = getStartPage() === 'menu' ? 'menu' : savedTab();
-  const getTab = () => curTab;
+  const getTab = () => (MODS[curTab] && !modOn(curTab) ? 'menu' : curTab); // switched-off page → menu
   let menuPlayers = { n: 0, ok: 0 }; // watchlist numbers for the menu tile, counted in render()
 
   // Watched factions: { id, name, tag, hidden: [player IDs], members: [{ id, name, ts }], error }
@@ -97,6 +101,11 @@
     collapsedGroups: isObj,
     ffOn: isBool,
     ffProfileOn: isBool,
+    modList: isBool,
+    modHonors: isBool,
+    modMedals: isBool,
+    modTraining: isBool,
+    modTf: isBool,
     ffHonorOn: isBool,
     ffKey: (v) => typeof v === 'string',
     tsKey: (v) => typeof v === 'string',
@@ -342,6 +351,13 @@
       nyanTip: 'Ab und zu läuft Nyan Cat am Rahmen entlang',
       pauseTip: 'Keine automatischen API-Abfragen, solange an',
       tileFfProfile: 'Profil-Zeile',
+      secModules: 'Menü-Kacheln',
+      modListTip: 'Spieler und Factions beobachten: Status, Hospital-Countdown, letzte Aktion',
+      modHonorsTip: 'Fehlende Honors nach Schwierigkeit, mit Anleitung und Fortschritt',
+      modMedalsTip: 'Fehlende Medals nach Typ, mit Fortschritt',
+      modTrainingTip: 'Deine Battle Stats mit Zuwachs, Graph und Auto-Sync',
+      modTfTip: 'Ein Tipp öffnet ein passendes Ziel (Attack-Seite oder Profil)',
+      modNote: 'Aus = Kachel verschwindet aus dem Menü, keine Abfragen mehr. Gespeicherte Daten bleiben und sind beim Einschalten sofort wieder da.',
       tileFfHonor: 'Pfeil auf Honor-Bars',
       ffProfileTip: 'Fair Fight und geschätzte Battle Stats unter dem Namen auf Profilseiten',
       ffHonorTip: 'Farbiger Pfeil auf jeder Honor-Bar: links = leicht, rechts = schwer (Chain, Faction, War, Listen …), auf der Bounty-Liste auf den Namensfeldern von Ziel und Lister',
@@ -680,6 +696,13 @@
       nyanTip: 'Every now and then Nyan Cat runs along the border',
       pauseTip: 'No automatic API requests while on',
       tileFfProfile: 'Profile line',
+      secModules: 'Menu tiles',
+      modListTip: 'Watch players and factions: status, hospital countdown, last action',
+      modHonorsTip: 'Missing honors by difficulty, with guides and progress',
+      modMedalsTip: 'Missing medals by type, with progress',
+      modTrainingTip: 'Your battle stats with gains, graph and auto sync',
+      modTfTip: 'One tap opens a matching target (attack page or profile)',
+      modNote: 'Off = the tile disappears from the menu and makes no more requests. Stored data stays and is back right away when you switch it on again.',
       tileFfHonor: 'Arrow on honor bars',
       ffProfileTip: 'Fair fight and estimated battle stats below the name on profile pages',
       ffHonorTip: 'Colored arrow on every honor bar: left = easy, right = hard (chain, faction, war, lists …); on the bounty list on the name fields of target and lister',
@@ -1463,14 +1486,15 @@
         if (calls++) await sleep(REQUEST_GAP_MS);
         return force || !isPaused(); // paused during a running pass?
       };
+      const wl = modOn('list'); // watchlist switched off: no faction/player/FF calls (hits keep running)
       // 1) Factions: one call per faction
-      for (const fid of getFactions().map((f) => f.id)) {
+      for (const fid of wl ? getFactions().map((f) => f.id) : []) {
         if (!(await next())) return;
         if (KEY_ERRORS.includes(await refreshFaction(fid, key))) return;
       }
       // 2) Single players – except those already covered by a faction
       const covered = coveredIds(getFactions());
-      for (const id of getList().map((e) => e.id).filter((pid) => !covered.has(pid))) {
+      for (const id of wl ? getList().map((e) => e.id).filter((pid) => !covered.has(pid)) : []) {
         if (!(await next())) return;
         if (KEY_ERRORS.includes(await refreshOne(id, key))) return;
       }
@@ -1480,7 +1504,7 @@
         await refreshHits(key);
       }
       // 4) FF Scouter (own server, does not count against Torn's limit) – only stale/new players
-      if (ffEnabled() && ffStale(shownIds()).length) {
+      if (wl && ffEnabled() && ffStale(shownIds()).length) {
         if (!(await next())) return;
         await refreshFF(shownIds());
       }
@@ -2141,6 +2165,12 @@
     .twl-fsw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #bbb; transition: left .15s; }
     .twl-on > .twl-fsw { background: #ff7518 !important; }
     .twl-on > .twl-fsw::after { left: 16px; background: #fff; }
+    #twl-panel:not(.twl-touch) .twl-feat .twl-fpc.twl-fmob { background: #1f4a2e; color: #8fe0a8; margin-left: 3px; }
+    .twl-fnote { margin: 4px 2px 2px; font-size: 10px; line-height: 1.35; color: #999; }
+    .twl-fbar { display: inline-block; width: 46px; height: 5px; border-radius: 3px; background: #333; overflow: hidden; }
+    .twl-fbar i { display: block; height: 100%; background: var(--c, #ff7518); }
+    .twl-fgain { color: #6ee787; font-weight: bold; }
+    #twl-panel button.twl-mtile[hidden], #twl-panel .twl-tf-sec[hidden], #twl-panel .twl-tf[hidden] { display: none !important; }
     #twl-panel:not(.twl-touch) .twl-fneed { display: block; margin: 3px 0 5px 40px; font-size: 10px; color: #e6a23c; }
     #twl-panel .twl-fneed[hidden] { display: none !important; }
     .twl-fchip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px; border: 1px solid #333; border-radius: 4px;
@@ -2172,6 +2202,10 @@
 
   const panel = document.createElement('div');
   panel.id = 'twl-panel';
+  // Where a feature works – shown as small tags in the settings list on the PC
+  const TAG_PC = '<span class="twl-fpc">PC</span>';
+  const TAG_MOB = '<span class="twl-fpc twl-fmob">Mobile</span>';
+  const TAG_BOTH = TAG_PC + TAG_MOB;
   panel.innerHTML = `
     <button type="button" class="twl-mini" data-i18n-title="miniTitle">P</button>
     <div class="twl-head">
@@ -2193,12 +2227,12 @@
     <div class="twl-body">
       <div class="twl-menu" hidden>
         <div class="twl-mgrid">
-          <button type="button" class="twl-mtile" data-act="tab" data-v="list"><span class="twl-ic">🎃</span><span class="twl-lb">Watchlist</span><span class="twl-sub twl-m-list"></span></button>
-          <button type="button" class="twl-mtile" data-act="tab" data-v="honors"><span class="twl-ic">🎖</span><span class="twl-lb">Honors</span><span class="twl-sub twl-m-hon"></span><span class="twl-mbar twl-m-honbar"><i></i></span></button>
-          <button type="button" class="twl-mtile" data-act="tab" data-v="medals"><span class="twl-ic">🏅</span><span class="twl-lb">Medals</span><span class="twl-sub twl-m-med"></span><span class="twl-mbar twl-m-medbar" style="--c:#facc15"><i></i></span></button>
-          <button type="button" class="twl-mtile" data-act="tab" data-v="training"><span class="twl-ic">💪</span><span class="twl-lb">Training</span><span class="twl-sub twl-m-tr"></span><span class="twl-m-trspark"></span></button>
+          <button type="button" class="twl-mtile" data-mod="list" data-act="tab" data-v="list"><span class="twl-ic">🎃</span><span class="twl-lb">Watchlist</span><span class="twl-sub twl-m-list"></span></button>
+          <button type="button" class="twl-mtile" data-mod="honors" data-act="tab" data-v="honors"><span class="twl-ic">🎖</span><span class="twl-lb">Honors</span><span class="twl-sub twl-m-hon"></span><span class="twl-mbar twl-m-honbar"><i></i></span></button>
+          <button type="button" class="twl-mtile" data-mod="medals" data-act="tab" data-v="medals"><span class="twl-ic">🏅</span><span class="twl-lb">Medals</span><span class="twl-sub twl-m-med"></span><span class="twl-mbar twl-m-medbar" style="--c:#facc15"><i></i></span></button>
+          <button type="button" class="twl-mtile" data-mod="training" data-act="tab" data-v="training"><span class="twl-ic">💪</span><span class="twl-lb">Training</span><span class="twl-sub twl-m-tr"></span><span class="twl-m-trspark"></span></button>
+          <button type="button" class="twl-mtile twl-tf-tile" data-mod="tf" data-act="tf-go" data-i18n-tip="tfTip"><span class="twl-tf-cog" data-i18n-tip="tfCogTip">⚙</span><span class="twl-ic">🔍</span><span class="twl-lb">Target Finder</span><span class="twl-sub twl-m-tf"></span><span class="twl-sub twl-m-tf2"></span></button>
           <button type="button" class="twl-mtile" data-act="tab" data-v="apilog" data-i18n-tip="logTip"><span class="twl-ic">📈</span><span class="twl-lb">API Logging</span><span class="twl-sub twl-m-al"></span><span class="twl-m-alspark"></span></button>
-          <button type="button" class="twl-mtile twl-tf-tile" data-act="tf-go" data-i18n-tip="tfTip"><span class="twl-tf-cog" data-i18n-tip="tfCogTip">⚙</span><span class="twl-ic">🔍</span><span class="twl-lb">Target Finder</span><span class="twl-sub twl-m-tf"></span><span class="twl-sub twl-m-tf2"></span></button>
           <button type="button" class="twl-mtile" data-act="copy-html" data-i18n-tip="htmlTip"><span class="twl-ic">📄</span><span class="twl-lb" data-i18n="htmlTile"></span><span class="twl-sub twl-m-html"></span></button>
           <button type="button" class="twl-mtile" data-act="settings"><span class="twl-ic">⚙</span><span class="twl-lb" data-i18n="settings"></span><span class="twl-sub twl-m-set"></span></button>
         </div>
@@ -2314,17 +2348,26 @@
       </div>
       <div class="twl-spage" hidden>
         <div class="twl-sgrid">
+          <div class="twl-sec" data-i18n="secModules"></div>
+          <div class="twl-tiles twl-feat">
+            <button type="button" class="twl-tile" data-act="mod" data-k="modList" data-i18n-tip="modListTip"><span class="twl-pill"></span><span class="twl-ic">🎃</span><span class="twl-lb">Watchlist${TAG_BOTH}</span><span class="twl-fd" data-i18n="modListTip"></span><span class="twl-fx"><span class="twl-fchip">PumpkinKing <b class="twl-fff" style="background:#4caf50">okay</b></span><span class="twl-fchip">GhostRider <b class="twl-fff" style="background:#ff6b6b">🏥 12:40</b></span></span><span class="twl-fsw"></span></button>
+            <button type="button" class="twl-tile" data-act="mod" data-k="modHonors" data-i18n-tip="modHonorsTip"><span class="twl-pill"></span><span class="twl-ic">🎖</span><span class="twl-lb">Honors${TAG_BOTH}</span><span class="twl-fd" data-i18n="modHonorsTip"></span><span class="twl-fx"><span class="twl-fchip">🎖 412 / 560 <span class="twl-fbar"><i style="width:74%"></i></span></span></span><span class="twl-fsw"></span></button>
+            <button type="button" class="twl-tile" data-act="mod" data-k="modMedals" data-i18n-tip="modMedalsTip"><span class="twl-pill"></span><span class="twl-ic">🏅</span><span class="twl-lb">Medals${TAG_BOTH}</span><span class="twl-fd" data-i18n="modMedalsTip"></span><span class="twl-fx"><span class="twl-fchip">🏅 98 / 160 <span class="twl-fbar" style="--c:#facc15"><i style="width:61%"></i></span></span></span><span class="twl-fsw"></span></button>
+            <button type="button" class="twl-tile" data-act="mod" data-k="modTraining" data-i18n-tip="modTrainingTip"><span class="twl-pill"></span><span class="twl-ic">💪</span><span class="twl-lb">Training${TAG_BOTH}</span><span class="twl-fd" data-i18n="modTrainingTip"></span><span class="twl-fx"><span class="twl-fchip">STR 1.21b <b class="twl-fgain">+4.2m</b></span><span class="twl-fchip">DEF 980m <b class="twl-fgain">+3.1m</b></span></span><span class="twl-fsw"></span></button>
+            <button type="button" class="twl-tile" data-act="mod" data-k="modTf" data-i18n-tip="modTfTip"><span class="twl-pill"></span><span class="twl-ic">🔍</span><span class="twl-lb">Target Finder${TAG_BOTH}</span><span class="twl-fd" data-i18n="modTfTip"></span><span class="twl-fx"><span class="twl-fchip">🔍 FF 2.0–3.0 · Lv 1–100</span></span><span class="twl-fsw"></span></button>
+          </div>
+          <div class="twl-fnote" data-i18n="modNote"></div>
           <div class="twl-sec" data-i18n="secFeatures"></div>
           <div class="twl-tiles twl-feat">
-            <button type="button" class="twl-tile" data-act="tile" data-for=".twl-chain-toggle" data-i18n-tip="chainTip"><span class="twl-pill"></span><span class="twl-ic">⛓</span><span class="twl-lb" data-i18n="tileChain"></span><span class="twl-fd" data-i18n="chainTip"></span><span class="twl-fx"><span class="twl-fchip">⛓ 142 · <b class="twl-fred">01:12</b></span></span><span class="twl-fsw"></span></button>
-            <button type="button" class="twl-tile" data-act="tile" data-for=".twl-ff-toggle" data-i18n-tip="ffTip"><span class="twl-pill"></span><span class="twl-ic">📊</span><span class="twl-lb">FF Scouter</span><span class="twl-fd" data-i18n="ffTip"></span><span class="twl-fx"><span class="twl-fchip">GhostRider <b class="twl-fff" style="background:hsl(198, 90%, 65%)">1.40</b></span><span class="twl-fchip">Skelly <b class="twl-fff" style="background:hsl(69, 90%, 65%)">3.75</b></span></span><span class="twl-fsw"></span></button>
-            <button type="button" class="twl-tile twl-fsub twl-pc-only" data-act="ff-opt" data-k="ffProfileOn" data-i18n-tip="ffProfileTip"><span class="twl-pill"></span><span class="twl-ic">👤</span><span class="twl-lb"><span data-i18n="tileFfProfile"></span><span class="twl-fpc">PC</span></span><span class="twl-fd" data-i18n="ffProfileTip"></span><span class="twl-fx"><span class="twl-fchip">FF <b class="twl-fff" style="background:hsl(87, 90%, 65%)">3.42</b> BS <b class="twl-fff" style="background:#e8e8ec">~1.24b</b></span></span><span class="twl-fsw"></span></button>
-            <button type="button" class="twl-tile twl-fsub twl-pc-only" data-act="ff-opt" data-k="ffHonorOn" data-i18n-tip="ffHonorTip"><span class="twl-pill"></span><span class="twl-ic">🏷</span><span class="twl-lb"><span data-i18n="tileFfHonor"></span><span class="twl-fpc">PC</span></span><span class="twl-fd" data-i18n="ffHonorTip"></span><span class="twl-fx"><span class="twl-fhb">PumpkinKing<i style="left:10%;border-top-color:hsl(204, 90%, 65%)"></i></span><span class="twl-fhb">Skelly<i style="left:83%;border-top-color:hsl(0, 90%, 65%)"></i></span></span><span class="twl-fsw"></span></button>
+            <button type="button" class="twl-tile" data-act="tile" data-for=".twl-chain-toggle" data-i18n-tip="chainTip"><span class="twl-pill"></span><span class="twl-ic">⛓</span><span class="twl-lb"><span data-i18n="tileChain"></span>${TAG_BOTH}</span><span class="twl-fd" data-i18n="chainTip"></span><span class="twl-fx"><span class="twl-fchip">⛓ 142 · <b class="twl-fred">01:12</b></span></span><span class="twl-fsw"></span></button>
+            <button type="button" class="twl-tile" data-act="tile" data-for=".twl-ff-toggle" data-i18n-tip="ffTip"><span class="twl-pill"></span><span class="twl-ic">📊</span><span class="twl-lb">FF Scouter${TAG_BOTH}</span><span class="twl-fd" data-i18n="ffTip"></span><span class="twl-fx"><span class="twl-fchip">GhostRider <b class="twl-fff" style="background:hsl(198, 90%, 65%)">1.40</b></span><span class="twl-fchip">Skelly <b class="twl-fff" style="background:hsl(69, 90%, 65%)">3.75</b></span></span><span class="twl-fsw"></span></button>
+            <button type="button" class="twl-tile twl-fsub twl-pc-only" data-act="ff-opt" data-k="ffProfileOn" data-i18n-tip="ffProfileTip"><span class="twl-pill"></span><span class="twl-ic">👤</span><span class="twl-lb"><span data-i18n="tileFfProfile"></span>${TAG_PC}</span><span class="twl-fd" data-i18n="ffProfileTip"></span><span class="twl-fx"><span class="twl-fchip">FF <b class="twl-fff" style="background:hsl(87, 90%, 65%)">3.42</b> BS <b class="twl-fff" style="background:#e8e8ec">~1.24b</b></span></span><span class="twl-fsw"></span></button>
+            <button type="button" class="twl-tile twl-fsub twl-pc-only" data-act="ff-opt" data-k="ffHonorOn" data-i18n-tip="ffHonorTip"><span class="twl-pill"></span><span class="twl-ic">🏷</span><span class="twl-lb"><span data-i18n="tileFfHonor"></span>${TAG_PC}</span><span class="twl-fd" data-i18n="ffHonorTip"></span><span class="twl-fx"><span class="twl-fhb">PumpkinKing<i style="left:10%;border-top-color:hsl(204, 90%, 65%)"></i></span><span class="twl-fhb">Skelly<i style="left:83%;border-top-color:hsl(0, 90%, 65%)"></i></span></span><span class="twl-fsw"></span></button>
             <div class="twl-fneed twl-pc-only" data-i18n="featNeedsFf"></div>
-            <button type="button" class="twl-tile" data-act="tile" data-for=".twl-hits-toggle" data-i18n-tip="hitsTip"><span class="twl-pill"></span><span class="twl-ic">🎯</span><span class="twl-lb">Today's Hits</span><span class="twl-fd" data-i18n="hitsTip"></span><span class="twl-fx"><span class="twl-fchip twl-fx-hits"></span></span><span class="twl-fsw"></span></button>
-            <button type="button" class="twl-tile" data-act="tile" data-for=".twl-sound-toggle" data-i18n-tip="soundTitle"><span class="twl-pill"></span><span class="twl-ic">💣</span><span class="twl-lb" data-i18n="tileSound"></span><span class="twl-fd" data-i18n="soundTitle"></span><span class="twl-fx"><span class="twl-fchip">🔊 <span data-i18n="exSound"></span></span></span><span class="twl-fsw"></span></button>
-            <button type="button" class="twl-tile" data-act="tile" data-for=".twl-nyan-toggle" data-i18n-tip="nyanTip"><span class="twl-pill"></span><span class="twl-ic">🌈</span><span class="twl-lb">Nyan Cat</span><span class="twl-fd" data-i18n="nyanTip"></span><span class="twl-fx"><span class="twl-frain"></span><span data-i18n="exNyan"></span></span><span class="twl-fsw"></span></button>
-            <button type="button" class="twl-tile" data-act="pause" data-tile="pause" data-i18n-tip="pauseTip"><span class="twl-pill"></span><span class="twl-ic">⏸</span><span class="twl-lb" data-i18n="tilePaused"></span><span class="twl-fd" data-i18n="pauseTip"></span><span class="twl-fx"><span class="twl-fchip" data-i18n="exPause"></span></span><span class="twl-fsw"></span></button>
+            <button type="button" class="twl-tile" data-act="tile" data-for=".twl-hits-toggle" data-i18n-tip="hitsTip"><span class="twl-pill"></span><span class="twl-ic">🎯</span><span class="twl-lb">Today's Hits${TAG_BOTH}</span><span class="twl-fd" data-i18n="hitsTip"></span><span class="twl-fx"><span class="twl-fchip twl-fx-hits"></span></span><span class="twl-fsw"></span></button>
+            <button type="button" class="twl-tile" data-act="tile" data-for=".twl-sound-toggle" data-i18n-tip="soundTitle"><span class="twl-pill"></span><span class="twl-ic">💣</span><span class="twl-lb"><span data-i18n="tileSound"></span>${TAG_BOTH}</span><span class="twl-fd" data-i18n="soundTitle"></span><span class="twl-fx"><span class="twl-fchip">🔊 <span data-i18n="exSound"></span></span></span><span class="twl-fsw"></span></button>
+            <button type="button" class="twl-tile" data-act="tile" data-for=".twl-nyan-toggle" data-i18n-tip="nyanTip"><span class="twl-pill"></span><span class="twl-ic">🌈</span><span class="twl-lb">Nyan Cat${TAG_BOTH}</span><span class="twl-fd" data-i18n="nyanTip"></span><span class="twl-fx"><span class="twl-frain"></span><span data-i18n="exNyan"></span></span><span class="twl-fsw"></span></button>
+            <button type="button" class="twl-tile" data-act="pause" data-tile="pause" data-i18n-tip="pauseTip"><span class="twl-pill"></span><span class="twl-ic">⏸</span><span class="twl-lb"><span data-i18n="tilePaused"></span>${TAG_BOTH}</span><span class="twl-fd" data-i18n="pauseTip"></span><span class="twl-fx"><span class="twl-fchip" data-i18n="exPause"></span></span><span class="twl-fsw"></span></button>
           </div>
           <div class="twl-sec" data-i18n="secKeys"></div>
           <div class="twl-tiles twl-tiles-2">
@@ -3004,12 +3047,12 @@
     const covered = coveredIds(factions);
     const hits = getHits();
     const hitsCall = hitsEnabled() && !(hits.denied && GM_getValue('hitsDeniedKey', '') === getKey()) ? 1 : 0;
-    const calls = factions.length + list.filter((e) => !covered.has(e.id)).length + hitsCall;
+    const calls = (modOn('list') ? factions.length + list.filter((e) => !covered.has(e.id)).length : 0) + hitsCall;
     // plus the chain timer on touch screens: every 6 s while a chain runs
     const chainPerMin = useApiChain() && apiChainRunning() ? Math.round(60000 / CHAIN_POLL_RUNNING_MS) : 0;
     const honPerMin = honorsVisible() && getKey() && !isPaused() ? 3 * 60000 / HON_REFRESH_MS : 0;
     const medPerMin = medalsVisible() && getKey() && !isPaused() ? 3 * 60000 / HON_REFRESH_MS : 0; // user/medals + stats + profile
-    const trainPerMin = trainReady && getKey() && !getTsKey() && !isPaused() && getTrainEvery() ? 1 / getTrainEvery() : 0; // battlestats
+    const trainPerMin = trainReady && modOn('training') && getKey() && !getTsKey() && !isPaused() && getTrainEvery() ? 1 / getTrainEvery() : 0; // battlestats
     const perMin = Math.round(calls * 60 / getRefreshS() + honPerMin + medPerMin + trainPerMin) + chainPerMin;
     const rate = $('.twl-rate');
     rate.textContent = t('perMin', perMin);
@@ -3189,6 +3232,7 @@
         break;
       // Target finder: tile = open a target, its ⚙ corner = jump to the settings section
       case 'tf-go':
+        if (!modOn('tf')) break;
         if (ev.target.closest('.twl-tf-cog')) {
           showSettings(true);
           const sp = $('.twl-spage');
@@ -3201,6 +3245,13 @@
         syncGrid();
         break;
       }
+      case 'mod': // menu tile on/off – only hides it and stops its requests, the data stays
+        GM_setValue(btn.dataset.k, !GM_getValue(btn.dataset.k, true));
+        syncGrid();
+        applyTab(); // also leaves a page that was just switched off
+        render();
+        decorateWarRows();
+        break;
       case 'ff-opt': // PC: FF Scouter on Torn's pages (profile line / honor bar arrows)
         GM_setValue(btn.dataset.k, !GM_getValue(btn.dataset.k, false));
         syncGrid();
@@ -4360,6 +4411,7 @@
     const setText = (el, txt) => { if (el.textContent !== txt) el.textContent = txt; };
     for (const tile of panel.querySelectorAll('.twl-tile[data-for]')) setOn(tile, $(tile.dataset.for).checked);
     setOn($('.twl-tile[data-tile="pause"]'), isPaused());
+    for (const tile of panel.querySelectorAll('[data-act="mod"]')) setOn(tile, GM_getValue(tile.dataset.k, true));
     for (const tile of panel.querySelectorAll('[data-act="ff-opt"]')) {
       setOn(tile, GM_getValue(tile.dataset.k, false));
       tile.disabled = !ffEnabled();
@@ -4498,6 +4550,10 @@
   }
 
   function decorateWarRows() {
+    if (!modOn('list')) { // watchlist switched off: no ➕/copy buttons on the war page
+      for (const b of document.querySelectorAll('.twl-war-actions')) b.remove();
+      return;
+    }
     const rows = document.querySelectorAll(WAR_ROW_SEL);
     if (!rows.length) return;
     const onList = new Set(shownIds());
@@ -4660,6 +4716,9 @@
   GM_addValueChangeListener('chainOn', (_k, _o, n, remote) => { if (remote) chainToggle.checked = n; });
   GM_addValueChangeListener('soundOn', (_k, _o, n, remote) => { if (remote) soundToggle.checked = n; });
   GM_addValueChangeListener('ffOn', (_k, _o, n, remote) => { if (remote) { ffToggle.checked = n; render(); } decorateFfPage(); });
+  for (const k of Object.values(MODS)) {
+    GM_addValueChangeListener(k, (_k, _o, _n, remote) => { if (remote) { syncGrid(); applyTab(); render(); decorateWarRows(); } });
+  }
   GM_addValueChangeListener('ffProfileOn', (_k, _o, _n, remote) => { if (remote) { syncGrid(); decorateProfileFf(); } });
   GM_addValueChangeListener('ffHonorOn', (_k, _o, _n, remote) => { if (remote) { syncGrid(); decorateHonorBars(); } });
   GM_addValueChangeListener('lang', (_k, _o, _n, remote) => { if (remote) { applyLang(); render(); } });
@@ -5224,6 +5283,7 @@
   const honNum = (n) => n.toLocaleString(getLang() === 'en' ? 'en-US' : 'de-DE');
 
   async function refreshHonors(force) {
+    if (!modOn('honors')) return;
     const key = getKey();
     if (!key || honLoading) return;
     if (!force && (isPaused() || Date.now() - GM_getValue('honorsAt', 0) < HON_REFRESH_MS)) return;
@@ -5276,7 +5336,14 @@
 
   const honorsVisible = () => honReady && !$('.twl-honors').hidden && !panel.classList.contains('twl-collapsed');
   // Which page shows: settings over everything, otherwise the current page (menu, list, honors)
+  // Menu tiles switched off in the settings disappear; API Logging, Copy HTML and Settings always stay
+  function applyModules() {
+    for (const tile of panel.querySelectorAll('.twl-mtile[data-mod]')) tile.hidden = !modOn(tile.dataset.mod);
+    $('.twl-tf-sec').hidden = !modOn('tf');
+    $('.twl-tf').hidden = !modOn('tf');
+  }
   function applyTab() {
+    applyModules();
     const settingsOpen = !$('.twl-spage').hidden;
     const tab = getTab();
     $('.twl-menu').hidden = settingsOpen || tab !== 'menu';
@@ -5688,6 +5755,7 @@
   const medMoney = (v) => (v >= 1e9 ? `$${+(v / 1e9).toFixed(1)}b` : v >= 1e6 ? `$${+(v / 1e6).toFixed(1)}m` : `$${honNum(Math.round(v))}`);
 
   async function refreshMedals(force) {
+    if (!modOn('medals')) return;
     const key = getKey();
     if (!key || medLoading) return;
     if (!force && (isPaused() || Date.now() - GM_getValue('medalsAt', 0) < HON_REFRESH_MS)) return;
@@ -6008,6 +6076,7 @@
   }
 
   async function refreshTraining(force) {
+    if (!modOn('training')) return; // switched off: no auto sync, the history stays
     const tsKey = getTsKey();
     const key = getKey();
     if (!(tsKey || key) || trainLoading) return;
