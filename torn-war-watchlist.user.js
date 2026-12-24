@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn War Watchlist
 // @namespace    torn-war-watchlist
-// @version      2.44.0
+// @version      2.45.0
 // @description  Ranked war watchlist for Torn: players and whole factions, hospital countdown, last-action colors, FF Scouter, chain timer
 // @author       Provadis
 // @homepageURL  https://github.com/Provadis/prvds-torn-tool
@@ -48,10 +48,10 @@
   const isPaused = () => GM_getValue('paused', false);
   // Current page: menu, list or honors. Saved in GM "tab"; "Start page: menu" ignores it on load.
   const getStartPage = () => (GM_getValue('startPage', 'last') === 'menu' ? 'menu' : 'last');
-  const PAGES = ['menu', 'list', 'honors', 'medals', 'training', 'apilog'];
+  const PAGES = ['menu', 'list', 'honors', 'medals', 'training', 'faction', 'apilog'];
   // Menu tiles that can be switched off (⚙ → Menu tiles). Off = tile hidden and no requests for it;
   // its stored data (lists, caches, history) stays untouched, so it's all back when switched on again.
-  const MODS = { list: 'modList', honors: 'modHonors', medals: 'modMedals', training: 'modTraining', tf: 'modTf' };
+  const MODS = { list: 'modList', honors: 'modHonors', medals: 'modMedals', training: 'modTraining', faction: 'modFaction', tf: 'modTf' };
   const modOn = (m) => GM_getValue(MODS[m], true);
   const savedTab = () => { const v = GM_getValue('tab', 'list'); return PAGES.includes(v) ? v : 'list'; };
   let curTab = getStartPage() === 'menu' ? 'menu' : savedTab();
@@ -106,6 +106,9 @@
     modMedals: isBool,
     modTraining: isBool,
     modTf: isBool,
+    modFaction: isBool,
+    facSort: (v) => ['act', 'name', 'lv', 'pos', 'days'].includes(v),
+    facFmt: (v) => ['lines', 'comma', 'ids'].includes(v),
     ffHonorOn: isBool,
     setFold: isObj,
     ffEstOn: isBool,
@@ -273,8 +276,48 @@
       logResetAsk: 'API-Logging zurücksetzen? Alle gezählten Abfragen werden gelöscht.',
       logTile: (n) => `Ø ${n}/min · 24 h`,
       logTileOff: 'aus',
-      logFeat: { wl: 'Watchlist', hits: "Today's Hits", chain: 'Chain', hon: 'Honors', med: 'Medals', train: 'Training', look: 'Profil-Abfrage', ff: 'FF Scouter', ts: 'TornStats' },
+      logFeat: { wl: 'Watchlist', hits: "Today's Hits", chain: 'Chain', hon: 'Honors', med: 'Medals', train: 'Training', look: 'Profil-Abfrage', ff: 'FF Scouter', ts: 'TornStats', fac: 'My Faction' },
       medSearch: 'Medals suchen…',
+      facSearch: 'Name oder Position…',
+      facSortAct: 'Letzte Aktion',
+      facSortName: 'Name',
+      facSortLv: 'Level',
+      facSortPos: 'Position',
+      facSortDays: 'Tage in Faction',
+      facFmtLines: 'Einer pro Zeile',
+      facFmtComma: 'Mit Komma',
+      facFmtIds: 'Name [ID]',
+      facAll: 'Alle',
+      facOnline: 'Online',
+      facIdle: 'Idle',
+      facOffline: 'Offline',
+      facOkay: 'Okay',
+      facHosp: 'Hospital',
+      facTravel: 'Reist',
+      facJail: 'Jail',
+      facCopy: (n) => `📋 ${n} kopieren`,
+      facCopySel: (n) => `📋 ${n} ✓ kopieren`,
+      facCopied: (n) => `✓ ${n} kopiert`,
+      facCopyFail: 'Kopieren fehlgeschlagen',
+      facSelAll: 'Alle auswählen',
+      facSelNone: 'Auswahl aufheben',
+      facSelTip: 'Auswählen: nur ausgewählte Namen kopieren',
+      facFmtTip: 'Format der kopierten Namen',
+      facCopyTip: 'Kopiert die Namen in der Liste (gefiltert) – oder nur die ausgewählten (✓)',
+      facSyncTitle: 'Mitglieder jetzt abrufen (1 Abfrage)',
+      facMembers: (n, cap) => (cap ? `${n} / ${cap} Mitglieder` : `${n} Mitglieder`),
+      facRespect: (r) => `Respekt ${r}`,
+      facDays: (d) => `${d} T`,
+      facLoading: 'Lade Mitglieder…',
+      facNoFaction: 'Du bist in keiner Faction.',
+      facAccess: 'Der Key braucht Zugriff auf faction → members (Custom-Key neu erstellen).',
+      facNone: 'Keine Mitglieder passen zum Filter.',
+      facUpdated: (age) => `Stand: vor ${age}`,
+      facTile: (n, on) => `${n} Mitglieder · ${on} online`,
+      facTileLoad: 'noch nicht geladen',
+      facTileNone: 'keine Faction',
+      facOc: 'in OC',
+      modFactionTip: 'Übersicht über deine Faction-Mitglieder, Namen kopieren',
       secScale: 'UI-Skalierung',
       scaleReset: 'Standard',
       scaleHint: 'Schrift, Buttons und Kacheln. Gilt nur für dieses Gerät.',
@@ -621,8 +664,48 @@
       logResetAsk: 'Reset API logging? All counted requests are deleted.',
       logTile: (n) => `avg ${n}/min · 24 h`,
       logTileOff: 'off',
-      logFeat: { wl: 'Watchlist', hits: "Today's Hits", chain: 'Chain', hon: 'Honors', med: 'Medals', train: 'Training', look: 'Profile lookup', ff: 'FF Scouter', ts: 'TornStats' },
+      logFeat: { wl: 'Watchlist', hits: "Today's Hits", chain: 'Chain', hon: 'Honors', med: 'Medals', train: 'Training', look: 'Profile lookup', ff: 'FF Scouter', ts: 'TornStats', fac: 'My Faction' },
       medSearch: 'Search medals…',
+      facSearch: 'Name or position…',
+      facSortAct: 'Last action',
+      facSortName: 'Name',
+      facSortLv: 'Level',
+      facSortPos: 'Position',
+      facSortDays: 'Days in faction',
+      facFmtLines: 'One per line',
+      facFmtComma: 'Comma list',
+      facFmtIds: 'Name [ID]',
+      facAll: 'All',
+      facOnline: 'Online',
+      facIdle: 'Idle',
+      facOffline: 'Offline',
+      facOkay: 'Okay',
+      facHosp: 'Hospital',
+      facTravel: 'Traveling',
+      facJail: 'Jail',
+      facCopy: (n) => `📋 Copy ${n}`,
+      facCopySel: (n) => `📋 Copy ${n} ✓`,
+      facCopied: (n) => `✓ ${n} copied`,
+      facCopyFail: 'Copy failed',
+      facSelAll: 'Select all',
+      facSelNone: 'Clear selection',
+      facSelTip: 'Select: copy only the selected names',
+      facFmtTip: 'Format of the copied names',
+      facCopyTip: 'Copies the names in the list (as filtered) – or only the selected ones (✓)',
+      facSyncTitle: 'Fetch the members now (1 request)',
+      facMembers: (n, cap) => (cap ? `${n} / ${cap} members` : `${n} members`),
+      facRespect: (r) => `Respect ${r}`,
+      facDays: (d) => `${d} d`,
+      facLoading: 'Loading members…',
+      facNoFaction: "You're not in a faction.",
+      facAccess: 'The key needs access to faction → members (create the custom key again).',
+      facNone: 'No members match the filter.',
+      facUpdated: (age) => `Updated ${age} ago`,
+      facTile: (n, on) => `${n} members · ${on} online`,
+      facTileLoad: 'not loaded yet',
+      facTileNone: 'no faction',
+      facOc: 'in OC',
+      modFactionTip: 'Overview of your faction members, copy their names',
       secScale: 'UI scale',
       scaleReset: 'Default',
       scaleHint: 'Text, buttons and tiles. Only for this device.',
@@ -1023,8 +1106,11 @@
   // bucket = [Torn calls, errors, rate-limit errors (code 5), peak calls/min, active minutes, ...per feature]
   // Rebuilding takes the larger value per field, so data that already left the shorter ring stays.
   // Counted in memory and written about once a minute, adding to what other tabs wrote. ≈ 15 KB at most.
-  const LOG_FEATS = ['wl', 'hits', 'chain', 'hon', 'med', 'train', 'look', 'ff', 'ts'];
-  const LOG_TORN = 7;  // the first 7 features are Torn API calls; ff = ffscouter.com, ts = tornstats.com
+  const LOG_FEATS = ['wl', 'hits', 'chain', 'hon', 'med', 'train', 'look', 'ff', 'ts', 'fac'];
+  // Indexes of the calls to other hosts (ff = ffscouter.com, ts = tornstats.com); all others are Torn API calls.
+  // New features are appended at the end, so buckets written by older versions keep their meaning.
+  const LOG_EXT = [7, 8];
+  const LOG_TORN_IDX = LOG_FEATS.map((_, i) => i).filter((i) => !LOG_EXT.includes(i));
   const LOG_HEAD = 5;
   const LOG_LEN = LOG_HEAD + LOG_FEATS.length;
   const LOG_KEEP = { m: 70, h: 7 * 24, d: 90 };
@@ -1044,7 +1130,7 @@
     const b = logPend[mi] || (logPend[mi] = new Array(LOG_LEN).fill(0));
     const f = Math.max(0, LOG_FEATS.indexOf(feat));
     b[LOG_HEAD + f]++;
-    if (f < LOG_TORN) b[0]++;
+    if (!LOG_EXT.includes(f)) b[0]++;
   }
   function logErr(code) {
     if (!logOn()) return;
@@ -2009,6 +2095,53 @@
     .twl-m-trspark svg { display: block; width: 100%; height: 16px; }
     .twl-m-trspark path { fill: none; stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
     /* API logging */
+    #twl-panel .twl-fac[hidden] { display: none !important; }
+    .twl-fac { max-height: 70vh; overflow-y: auto; overscroll-behavior: contain; }
+    #twl-panel.twl-sized .twl-fac { flex: 1; min-height: 0; max-height: none; }
+    .twl-fac-head:empty { display: none; }
+    .twl-fac-head { margin: 2px 0 6px; padding: 6px 8px; border-radius: 7px; border: 1px solid #34343c; border-left: 3px solid #ff7518;
+      background: linear-gradient(to right, rgba(255, 117, 24, .16), transparent 160px), #24242a; }
+    .twl-fac-name { font-weight: bold; color: #fff; font-size: 13px; }
+    .twl-fac-meta { color: #999; font-size: 10.5px; margin-top: 1px; }
+    .twl-fac-copy { display: flex; gap: 4px; margin-bottom: 6px; }
+    #twl-panel button.twl-fac-cbtn { flex: none; max-width: 60%; margin: 0; padding: 4px 8px; background: #ff7518; border-color: #ff9a3c; color: #fff; font-weight: bold;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; touch-action: manipulation; }
+    #twl-panel button.twl-fac-cbtn:disabled { opacity: .45; cursor: default; }
+    #twl-panel button.twl-fac-cbtn.twl-fac-ok { background: #166534; border-color: #4ade80; }
+    #twl-panel button.twl-fac-cbtn.twl-ff-err { background: #7f1d1d; border-color: #ff8080; color: #fff; }
+    .twl-fac-copy select { flex: 1; min-width: 0; background: #111; color: #eee; border: 1px solid #555; border-radius: 4px; padding: 3px 5px; font: inherit; }
+    .twl-fac .twl-fac-status { flex-basis: 60px; }
+    .twl-fm { display: flex; align-items: center; gap: 6px; padding: 4px 6px; margin-bottom: 3px; border-radius: 5px; background: #24242a; border: 1px solid #34343c; }
+    .twl-fm.twl-fm-sel { border-color: #ff9a3c; background: #2a1d12; }
+    #twl-panel button.twl-fm-chk { flex: none; width: 18px; height: 18px; margin: 0; padding: 0; border-radius: 4px; border: 1px solid #66666e;
+      background: #111; color: #fff; font-size: 12px; line-height: 16px; font-weight: bold; touch-action: manipulation; }
+    #twl-panel .twl-fm-sel button.twl-fm-chk { background: #ff7518; border-color: #ff9a3c; }
+    .twl-fm-who { flex: 1; min-width: 0; }
+    .twl-fm-l1 { display: flex; align-items: center; gap: 4px; white-space: nowrap; overflow: hidden; }
+    .twl-fm-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #6b7280; }
+    .twl-fm-online .twl-fm-dot { background: #4ade80; box-shadow: 0 0 4px #4ade80; }
+    .twl-fm-idle .twl-fm-dot { background: #facc15; }
+    #twl-panel .twl-fm a, #twl-panel .twl-fm a:link, #twl-panel .twl-fm a:visited { color: #fff !important; font-weight: bold; text-decoration: none;
+      overflow: hidden; text-overflow: ellipsis; }
+    #twl-panel .twl-fm a:hover { text-decoration: underline; }
+    .twl-fm .twl-id { color: #777; font-size: 10px; }
+    .twl-fm-meta { color: #8b8b95; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .twl-fm-r { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; font-size: 10.5px; }
+    .twl-fm-st { color: #86efac; white-space: nowrap; }
+    .twl-fm-st[data-c="hosp"] { color: #ff8080; }
+    .twl-fm-st[data-c="travel"] { color: #60a5fa; }
+    .twl-fm-st[data-c="jail"] { color: #c4b5fd; }
+    .twl-fm-seen { color: #8b8b95; white-space: nowrap; }
+    .twl-fm-online .twl-fm-seen { color: #4ade80; }
+    #twl-panel.twl-touch .twl-fm { padding: 7px 8px; gap: 9px; }
+    #twl-panel.twl-touch button.twl-fm-chk { width: 26px; height: 26px; font-size: 15px; line-height: 24px; }
+    #twl-panel.twl-touch .twl-fm a { font-size: 14px; }
+    #twl-panel.twl-touch .twl-fm-meta, #twl-panel.twl-touch .twl-fm .twl-id { font-size: 12px; }
+    #twl-panel.twl-touch .twl-fm-r { font-size: 12.5px; }
+    #twl-panel.twl-touch .twl-fac-name { font-size: 15px; }
+    #twl-panel.twl-touch .twl-fac-meta { font-size: 12px; }
+    #twl-panel.twl-touch button.twl-fac-cbtn { padding: 9px 10px; font-size: 14px; }
+    #twl-panel.twl-touch .twl-fac-copy select { padding: 6px 7px; font-size: 16px; }
     #twl-panel .twl-alog[hidden] { display: none !important; }
     .twl-alog { max-height: 70vh; overflow-y: auto; overscroll-behavior: contain; }
     #twl-panel.twl-sized .twl-alog { flex: 1; min-height: 0; max-height: none; }
@@ -2278,6 +2411,7 @@
           <button type="button" class="twl-mtile" data-mod="honors" data-act="tab" data-v="honors"><span class="twl-ic">🎖</span><span class="twl-lb">Honors</span><span class="twl-sub twl-m-hon"></span><span class="twl-mbar twl-m-honbar"><i></i></span></button>
           <button type="button" class="twl-mtile" data-mod="medals" data-act="tab" data-v="medals"><span class="twl-ic">🏅</span><span class="twl-lb">Medals</span><span class="twl-sub twl-m-med"></span><span class="twl-mbar twl-m-medbar" style="--c:#facc15"><i></i></span></button>
           <button type="button" class="twl-mtile" data-mod="training" data-act="tab" data-v="training"><span class="twl-ic">💪</span><span class="twl-lb">Training</span><span class="twl-sub twl-m-tr"></span><span class="twl-m-trspark"></span></button>
+          <button type="button" class="twl-mtile" data-mod="faction" data-act="tab" data-v="faction"><span class="twl-ic">🛡</span><span class="twl-lb">My Faction</span><span class="twl-sub twl-m-fac"></span><span class="twl-sub twl-m-fac2"></span></button>
           <button type="button" class="twl-mtile twl-tf-tile" data-mod="tf" data-act="tf-go" data-i18n-tip="tfTip"><span class="twl-tf-cog" data-i18n-tip="tfCogTip">⚙</span><span class="twl-ic">🔍</span><span class="twl-lb">Target Finder</span><span class="twl-sub twl-m-tf"></span><span class="twl-sub twl-m-tf2"></span></button>
           <button type="button" class="twl-mtile" data-act="tab" data-v="apilog" data-i18n-tip="logTip"><span class="twl-ic">📈</span><span class="twl-lb">API Logging</span><span class="twl-sub twl-m-al"></span><span class="twl-m-alspark"></span></button>
           <button type="button" class="twl-mtile" data-act="copy-html" data-i18n-tip="htmlTip"><span class="twl-ic">📄</span><span class="twl-lb" data-i18n="htmlTile"></span><span class="twl-sub twl-m-html"></span></button>
@@ -2369,6 +2503,34 @@
         <div class="twl-sec twl-tr-hhead"><span data-i18n="trainHistory"></span><span class="twl-tr-cols"></span></div>
         <div class="twl-tr-hist"></div>
       </div>
+      <div class="twl-fac" hidden>
+        <div class="twl-fac-head"></div>
+        <div class="twl-hon-pills twl-chips twl-fac-pills"></div>
+        <div class="twl-hon-ctrl">
+          <input type="search" class="twl-fac-search" data-i18n-ph="facSearch" autocomplete="off" />
+          <select class="twl-fac-sort">
+            <option value="act" data-i18n="facSortAct"></option>
+            <option value="name" data-i18n="facSortName"></option>
+            <option value="lv" data-i18n="facSortLv"></option>
+            <option value="pos" data-i18n="facSortPos"></option>
+            <option value="days" data-i18n="facSortDays"></option>
+          </select>
+        </div>
+        <div class="twl-fac-copy">
+          <select class="twl-fac-fmt" data-i18n-tip="facFmtTip">
+            <option value="lines" data-i18n="facFmtLines"></option>
+            <option value="comma" data-i18n="facFmtComma"></option>
+            <option value="ids" data-i18n="facFmtIds"></option>
+          </select>
+          <button type="button" class="twl-fac-cbtn" data-act="fac-copy" data-i18n-tip="facCopyTip"></button>
+        </div>
+        <div class="twl-hon-sub">
+          <span class="twl-hon-status twl-fac-status"></span>
+          <button type="button" data-act="fac-selall" class="twl-fac-selall"></button>
+          <button type="button" data-act="fac-sync" class="twl-hon-sync" data-i18n="honSync" data-i18n-tip="facSyncTitle"></button>
+        </div>
+        <div class="twl-fac-list"></div>
+      </div>
       <div class="twl-alog" hidden>
         <div class="twl-seg twl-tr-seg">
           <button type="button" data-act="al-range" data-v="1h"></button>
@@ -2402,6 +2564,7 @@
             <button type="button" class="twl-tile" data-act="mod" data-k="modHonors" data-i18n-tip="modHonorsTip"><span class="twl-pill"></span><span class="twl-ic">🎖</span><span class="twl-lb">Honors${TAG_BOTH}</span><span class="twl-fd" data-i18n="modHonorsTip"></span><span class="twl-fx"><span class="twl-fchip">🎖 412 / 560 <span class="twl-fbar"><i style="width:74%"></i></span></span></span><span class="twl-fsw"></span></button>
             <button type="button" class="twl-tile" data-act="mod" data-k="modMedals" data-i18n-tip="modMedalsTip"><span class="twl-pill"></span><span class="twl-ic">🏅</span><span class="twl-lb">Medals${TAG_BOTH}</span><span class="twl-fd" data-i18n="modMedalsTip"></span><span class="twl-fx"><span class="twl-fchip">🏅 98 / 160 <span class="twl-fbar" style="--c:#facc15"><i style="width:61%"></i></span></span></span><span class="twl-fsw"></span></button>
             <button type="button" class="twl-tile" data-act="mod" data-k="modTraining" data-i18n-tip="modTrainingTip"><span class="twl-pill"></span><span class="twl-ic">💪</span><span class="twl-lb">Training${TAG_BOTH}</span><span class="twl-fd" data-i18n="modTrainingTip"></span><span class="twl-fx"><span class="twl-fchip">STR 1.21b <b class="twl-fgain">+4.2m</b></span><span class="twl-fchip">DEF 980m <b class="twl-fgain">+3.1m</b></span></span><span class="twl-fsw"></span></button>
+            <button type="button" class="twl-tile" data-act="mod" data-k="modFaction" data-i18n-tip="modFactionTip"><span class="twl-pill"></span><span class="twl-ic">🛡</span><span class="twl-lb">My Faction${TAG_BOTH}</span><span class="twl-fd" data-i18n="modFactionTip"></span><span class="twl-fx"><span class="twl-fchip">🛡 Spooky Squad · 38 / 100</span><span class="twl-fchip">📋 <span data-i18n="facFmtLines"></span></span></span><span class="twl-fsw"></span></button>
             <button type="button" class="twl-tile" data-act="mod" data-k="modTf" data-i18n-tip="modTfTip"><span class="twl-pill"></span><span class="twl-ic">🔍</span><span class="twl-lb">Target Finder${TAG_BOTH}</span><span class="twl-fd" data-i18n="modTfTip"></span><span class="twl-fx"><span class="twl-fchip">🔍 FF 2.0–3.0 · Lv 1–100</span></span><span class="twl-fsw"></span></button>
           </div>
           <div class="twl-fnote" data-i18n="modNote"></div>
@@ -3113,7 +3276,8 @@
     const honPerMin = honorsVisible() && getKey() && !isPaused() ? 3 * 60000 / HON_REFRESH_MS : 0;
     const medPerMin = medalsVisible() && getKey() && !isPaused() ? 3 * 60000 / HON_REFRESH_MS : 0; // user/medals + stats + profile
     const trainPerMin = trainReady && modOn('training') && getKey() && !getTsKey() && !isPaused() && getTrainEvery() ? 1 / getTrainEvery() : 0; // battlestats
-    const perMin = Math.round(calls * 60 / getRefreshS() + honPerMin + medPerMin + trainPerMin) + chainPerMin;
+    const facPerMin = facVisible() && getKey() && !isPaused() ? 60000 / FAC_REFRESH_MS : 0; // own faction, only while open
+    const perMin = Math.round(calls * 60 / getRefreshS() + honPerMin + medPerMin + trainPerMin + facPerMin) + chainPerMin;
     const rate = $('.twl-rate');
     rate.textContent = t('perMin', perMin);
     rate.title = t('callsPerUpdate', calls);
@@ -3196,6 +3360,7 @@
         if (getTab() === 'honors' && $('.twl-spage').hidden) refreshHonors(true);
         else if (getTab() === 'medals' && $('.twl-spage').hidden) refreshMedals(true);
         else if (getTab() === 'training' && $('.twl-spage').hidden) refreshTraining(true);
+        else if (getTab() === 'faction' && $('.twl-spage').hidden) refreshMyFaction(true);
         else refreshAll(true);
         break;
       case 'sound-test': testBomb(); break;
@@ -3414,6 +3579,11 @@
       case 'med-type': med.type = btn.dataset.v; renderMedals(); $('.twl-med-list').scrollTop = 0; break;
       case 'med-sync': refreshMedals(true); break;
       case 'tr-sync': refreshTraining(true); break;
+      case 'fac-sync': refreshMyFaction(true); break;
+      case 'fac-filter': fac.filter = btn.dataset.v; renderFaction(); $('.twl-fac').scrollTop = 0; break;
+      case 'fac-sel': facToggleSel(id); break;
+      case 'fac-selall': facSelectAll(); break;
+      case 'fac-copy': facCopy(); break;
       case 'tr-range': GM_setValue('trainRange', btn.dataset.v); renderTraining(); break;
       case 'tr-mode': GM_setValue('trainMode', btn.dataset.v); renderTraining(); break;
       case 'tr-every': GM_setValue('trainEvery', parseInt(btn.dataset.v, 10)); renderTraining(); render(); break;
@@ -5682,18 +5852,20 @@
     $('.twl-honors').hidden = settingsOpen || tab !== 'honors';
     $('.twl-medals').hidden = settingsOpen || tab !== 'medals';
     $('.twl-train').hidden = settingsOpen || tab !== 'training';
+    $('.twl-fac').hidden = settingsOpen || tab !== 'faction';
     $('.twl-alog').hidden = settingsOpen || tab !== 'apilog';
     const onMenu = tab === 'menu' && !settingsOpen;
     $('.twl-back').hidden = onMenu;
     $('.twl-title-ic').hidden = !onMenu;
     $('.twl-title-name').textContent = settingsOpen ? t('settings')
-      : tab === 'honors' ? 'Honors' : tab === 'medals' ? 'Medals' : tab === 'training' ? 'Training' : tab === 'apilog' ? 'API Logging'
+      : tab === 'honors' ? 'Honors' : tab === 'medals' ? 'Medals' : tab === 'training' ? 'Training' : tab === 'faction' ? 'My Faction' : tab === 'apilog' ? 'API Logging'
         : tab === 'list' ? 'Watchlist' : t('menuTitle');
     $('.twl-count').hidden = settingsOpen || tab !== 'list';
     renderHonors();
     renderMedals();
     renderTraining();
     renderApiLog();
+    renderFaction();
     renderMenu();
   }
   function setTab(v) {
@@ -5704,6 +5876,7 @@
     if (getTab() === 'honors') refreshHonors(false);
     if (getTab() === 'medals') refreshMedals(false);
     if (getTab() === 'training') refreshTraining(false);
+    if (getTab() === 'faction') refreshMyFaction(false);
     if (getTab() === 'apilog') { logFlush(); renderApiLog(); }
   }
   // Menu tiles: values from data that is already cached – the menu itself never calls the API
@@ -5730,6 +5903,7 @@
     renderTrainTile();
     renderLogTile();
     renderTfTile();
+    renderFacTile();
     const htmlSub = $('.twl-m-html');
     setText(htmlSub, htmlMsg || t('htmlSub'));
     htmlSub.classList.toggle('twl-ff-err', htmlMsg === t('htmlFailed'));
@@ -6633,7 +6807,7 @@
   // ---- API logging page ------------------------------------------------------
   // [level, buckets, minutes per bucket]
   const LOG_RANGES = { '1h': ['m', 60, 1], '24h': ['h', 24, 60], '7d': ['h', 168, 60], '30d': ['d', 30, 1440], '90d': ['d', 90, 1440] };
-  const LOG_COLOR = ['#ff7518', '#f87171', '#facc15', '#a78bfa', '#fbbf24', '#4ade80', '#60a5fa', '#38bdf8', '#e879f9'];
+  const LOG_COLOR = ['#ff7518', '#f87171', '#facc15', '#a78bfa', '#fbbf24', '#4ade80', '#60a5fa', '#38bdf8', '#e879f9', '#2dd4bf'];
   const logState = { tileKey: '' };
   const getLogRange = () => { const v = GM_getValue('apiLogRange', '24h'); return v in LOG_RANGES ? v : '24h'; };
   // Buckets of a range: sum and the Torn calls per bucket (oldest first)
@@ -6673,7 +6847,7 @@
     const avg = logAvg(sum);
     const peak = sum[3];
     const pc = peak >= 80 ? '#ff8080' : peak >= 50 ? '#f5a623' : '#4ade80';
-    const other = sum[LOG_HEAD + LOG_TORN] + sum[LOG_HEAD + LOG_TORN + 1];
+    const other = LOG_EXT.reduce((a, i) => a + sum[LOG_HEAD + i], 0);
     const card = (c, name, val, sub) => `<div class="twl-tr-card" style="--c:${c}"><div class="twl-tr-name"><i></i>${esc(name)}</div>`
       + `<div class="twl-tr-val">${val}</div><div class="twl-tr-name">${sub}</div></div>`;
     setHtml($('.twl-al-cards'), [
@@ -6699,10 +6873,10 @@
         + `<span class="twl-al-bar"><i style="width:${pct}%;background:${LOG_COLOR[i]}"></i></span>`
         + `<b>${honNum(v)} <small>${pct} %</small></b></div>`;
     };
-    const torn = [...Array(LOG_TORN).keys()].filter((i) => sum[LOG_HEAD + i]).sort((a, b) => sum[LOG_HEAD + b] - sum[LOG_HEAD + a]);
+    const torn = LOG_TORN_IDX.filter((i) => sum[LOG_HEAD + i]).sort((a, b) => sum[LOG_HEAD + b] - sum[LOG_HEAD + a]);
     setHtml($('.twl-al-feats'), torn.length ? torn.map((i) => row(i, sum[0])).join('')
       : `<div class="twl-al-note">${esc(t('logNoData'))}</div>`);
-    const ext = [LOG_TORN, LOG_TORN + 1].filter((i) => sum[LOG_HEAD + i]);
+    const ext = LOG_EXT.filter((i) => sum[LOG_HEAD + i]);
     setHtml($('.twl-al-ext'), ext.length ? `<div class="twl-sec">${esc(t('logOtherHosts'))}</div>${ext.map((i) => row(i, other)).join('')}` : '');
 
     const since = new Date(s.since).toLocaleDateString(trLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
@@ -6728,6 +6902,244 @@
   for (const k of ['trainHistory', 'trainTsHist', 'trainAt', 'trainError']) {
     GM_addValueChangeListener(k, (_k, _o, _n, remote) => { if (remote) { renderTraining(); renderMenu(); } });
   }
+  // ---- My Faction: own faction members, filter and copy their names ------------------------
+  // One call (v2/faction?selections=basic,members) on Sync, on opening the page when the data is
+  // older than FAC_REFRESH_MS, and every FAC_REFRESH_MS while the page is open. Cached in GM "facData"
+  // (not in SETTINGS). Selection, filter and search are kept in memory only.
+  var facReady = false; // eslint-disable-line no-var
+  const FAC_REFRESH_MS = 60 * 1000;
+  const fac = { filter: 'all', q: '', sel: new Set(), loading: false, msg: null, msgTimer: 0 };
+  const getFacSort = () => { const v = GM_getValue('facSort', 'act'); return ['act', 'name', 'lv', 'pos', 'days'].includes(v) ? v : 'act'; };
+  const getFacFmt = () => { const v = GM_getValue('facFmt', 'lines'); return ['lines', 'comma', 'ids'].includes(v) ? v : 'lines'; };
+  const getFacData = () => { const d = GM_getValue('facData', null); return isObj(d) && Array.isArray(d.members) ? d : null; };
+  function facVisible() {
+    return facReady && !$('.twl-fac').hidden && !panel.classList.contains('twl-collapsed');
+  }
+  const facNum = (n) => (n >= 1e9 ? `${+(n / 1e9).toFixed(2)}b` : n >= 1e6 ? `${+(n / 1e6).toFixed(2)}m` : n >= 1e3 ? `${+(n / 1e3).toFixed(1)}k` : `${n}`);
+
+  async function refreshMyFaction(force) {
+    if (!modOn('faction')) return;
+    const key = getKey();
+    if (!key || fac.loading) return;
+    if (!force && (isPaused() || Date.now() - GM_getValue('facAt', 0) < FAC_REFRESH_MS)) return;
+    fac.loading = true;
+    GM_setValue('facAt', Date.now()); // claim it first, so other open tabs don't fetch too
+    renderFaction();
+    try {
+      const d = await apiGet('v2/faction?selections=basic,members', key, 'fac');
+      if (d && d.error) {
+        if (d.error.code === 6 || d.error.code === 7) { GM_setValue('facData', { none: true, members: [] }); GM_setValue('facError', ''); return; }
+        throw new Error(d.error.code === 16 ? t('facAccess') : `${d.error.error || 'API error'} (Code ${d.error.code})`);
+      }
+      const b = (d && (d.basic || (d.ID != null || d.id != null ? d : null))) || {};
+      const raw = (d && d.members) || [];
+      const list = Array.isArray(raw) ? raw : Object.entries(raw).map(([mid, m]) => ({ ...m, id: +mid }));
+      if (!b.id && !list.length) { GM_setValue('facData', { none: true, members: [] }); GM_setValue('facError', ''); return; }
+      const rank = b.rank && typeof b.rank === 'object' ? [b.rank.name, ['', 'I', 'II', 'III', 'IV', 'V'][b.rank.division] || b.rank.division].filter(Boolean).join(' ') : '';
+      GM_setValue('facData', {
+        basic: { id: b.id || 0, name: b.name || '', tag: b.tag || '', capacity: b.capacity || 0, respect: b.respect || 0, rank },
+        members: list.filter((m) => m && m.id).map((m) => ({
+          id: m.id,
+          name: m.name || String(m.id),
+          pos: m.position || '',
+          lv: m.level || 0,
+          days: m.days_in_faction || 0,
+          la: (m.last_action && m.last_action.status) || 'Offline',
+          ts: (m.last_action && m.last_action.timestamp) || 0,
+          st: statusOf(m.status),
+          oc: !!m.is_in_oc,
+        })),
+      });
+      GM_setValue('facError', '');
+    } catch (e) {
+      GM_setValue('facError', e.message);
+    } finally {
+      fac.loading = false;
+      renderFaction();
+      renderMenu();
+    }
+  }
+
+  // Which filter chips a member counts for
+  function facCats(m, now) {
+    const c = [m.la === 'Online' ? 'online' : m.la === 'Idle' ? 'idle' : 'offline'];
+    const st = m.st || {};
+    const left = st.until > now;
+    if (st.state === 'Hospital' && left) c.push('hosp');
+    else if (st.state === 'Traveling' || st.state === 'Abroad') c.push('travel');
+    else if ((st.state === 'Jail' || st.state === 'Federal') && left) c.push('jail');
+    else c.push('okay');
+    return c;
+  }
+  const FAC_FILTERS = [
+    ['all', 'facAll', '#ff9a3c'], ['online', 'facOnline', '#4ade80'], ['idle', 'facIdle', '#facc15'], ['offline', 'facOffline', '#9ca3af'],
+    ['okay', 'facOkay', '#86efac'], ['hosp', 'facHosp', '#ff8080'], ['travel', 'facTravel', '#60a5fa'], ['jail', 'facJail', '#c4b5fd'],
+  ];
+  const FAC_POS_RANK = { leader: 0, 'co-leader': 1, recruit: 9 };
+  function facSorted(members, now) {
+    const sort = getFacSort();
+    const laRank = { Online: 0, Idle: 1, Offline: 2 };
+    const byName = (a, b) => a.name.localeCompare(b.name);
+    const cmp = {
+      act: (a, b) => (laRank[a.la] ?? 2) - (laRank[b.la] ?? 2) || b.ts - a.ts || byName(a, b),
+      name: byName,
+      lv: (a, b) => b.lv - a.lv || byName(a, b),
+      pos: (a, b) => (FAC_POS_RANK[a.pos.toLowerCase()] ?? 5) - (FAC_POS_RANK[b.pos.toLowerCase()] ?? 5) || a.pos.localeCompare(b.pos) || byName(a, b),
+      days: (a, b) => b.days - a.days || byName(a, b),
+    }[sort];
+    return members.map((m) => ({ ...m, cats: facCats(m, now) })).sort(cmp);
+  }
+  // The members the list shows right now (chip filter + search)
+  function facVisibleMembers(now) {
+    const d = getFacData();
+    if (!d) return [];
+    const q = fac.q.trim().toLowerCase();
+    return facSorted(d.members, now).filter((m) => (fac.filter === 'all' || m.cats.includes(fac.filter))
+      && (!q || m.name.toLowerCase().includes(q) || m.pos.toLowerCase().includes(q) || String(m.id) === q));
+  }
+  // Short last action: "online", "4m", "3h", "12d"
+  function facSeen(m, now) {
+    if (m.la === 'Online') return t('seenNow');
+    if (!m.ts) return '';
+    const s = Math.max(0, now - m.ts);
+    return s < 3600 ? `${Math.max(1, Math.floor(s / 60))}m` : s < 86400 ? `${Math.floor(s / 3600)}h` : `${Math.floor(s / 86400)}d`;
+  }
+
+  function renderFaction() {
+    if (!facReady || $('.twl-fac').hidden) return;
+    const now = Math.floor(Date.now() / 1000);
+    const d = getFacData();
+    const err = GM_getValue('facError', '');
+    const b = (d && d.basic) || null;
+    setHtml($('.twl-fac-head'), b && b.name
+      ? `<div class="twl-fac-name">🛡 ${esc(b.name)}${b.tag ? ` <span class="twl-gtag">[${esc(b.tag)}]</span>` : ''}</div>`
+        + `<div class="twl-fac-meta">${esc([t('facMembers', d.members.length, b.capacity), b.respect ? t('facRespect', facNum(b.respect)) : '', b.rank].filter(Boolean).join(' · '))}</div>`
+      : '');
+
+    const all = d ? facSorted(d.members, now) : [];
+    const counts = {};
+    for (const m of all) for (const c of m.cats) counts[c] = (counts[c] || 0) + 1;
+    counts.all = all.length;
+    if (fac.filter !== 'all' && !counts[fac.filter]) fac.filter = 'all';
+    setHtml($('.twl-fac-pills'), all.length ? FAC_FILTERS.filter(([k]) => k === 'all' || counts[k]).map(([k, label, c]) => `<button type="button" class="twl-hpill${fac.filter === k ? ' twl-on' : ''}"`
+      + ` data-act="fac-filter" data-v="${k}" style="--c:${c}">${esc(t(label))} <span class="twl-hpill-n">${counts[k] || 0}</span></button>`).join('') : '');
+
+    const sortSel = $('.twl-fac-sort');
+    if (sortSel.value !== getFacSort()) sortSel.value = getFacSort();
+    const fmtSel = $('.twl-fac-fmt');
+    if (fmtSel.value !== getFacFmt()) fmtSel.value = getFacFmt();
+
+    const ids = new Set(all.map((m) => m.id));
+    for (const id of fac.sel) if (!ids.has(id)) fac.sel.delete(id); // left the faction
+    const rows = facVisibleMembers(now);
+    const copyBtn = $('.twl-fac-cbtn');
+    const copyTxt = fac.msg ? fac.msg.text : fac.sel.size ? t('facCopySel', fac.sel.size) : t('facCopy', rows.length);
+    if (copyBtn.textContent !== copyTxt) copyBtn.textContent = copyTxt;
+    copyBtn.disabled = !fac.msg && !fac.sel.size && !rows.length;
+    copyBtn.classList.toggle('twl-fac-ok', !!fac.msg && !fac.msg.err);
+    copyBtn.classList.toggle('twl-ff-err', !!fac.msg && fac.msg.err);
+    const selAll = $('.twl-fac-selall');
+    const allSel = rows.length > 0 && rows.every((m) => fac.sel.has(m.id));
+    const selTxt = allSel || (fac.sel.size && !rows.length) ? t('facSelNone') : t('facSelAll');
+    if (selAll.textContent !== selTxt) selAll.textContent = selTxt;
+    selAll.hidden = !all.length;
+
+    const status = $('.twl-fac-status');
+    const at = GM_getValue('facAt', 0);
+    const stTxt = fac.loading ? t('facLoading') : err || (d && !d.none && at ? t('facUpdated', formatAge(Math.max(0, Math.floor((Date.now() - at) / 1000)))) : '');
+    if (status.textContent !== stTxt) status.textContent = stTxt;
+    status.classList.toggle('twl-ff-err', !!err && !fac.loading);
+
+    const list = $('.twl-fac-list');
+    if (!getKey()) { setHtml(list, `<div class="twl-hon-msg">${esc(t('menuNoKey'))}</div>`); return; }
+    if (!d) { setHtml(list, `<div class="twl-hon-msg">${esc(fac.loading ? t('facLoading') : err ? '' : t('facTileLoad'))}</div>`); return; }
+    if (d.none) { setHtml(list, `<div class="twl-hon-msg">${esc(t('facNoFaction'))}</div>`); return; }
+    if (!rows.length) { setHtml(list, `<div class="twl-hon-msg">${esc(t('facNone'))}</div>`); return; }
+    setHtml(list, rows.map((m) => {
+      const sel = fac.sel.has(m.id);
+      const meta = [m.pos, `Lv ${m.lv}`, t('facDays', m.days), m.oc ? t('facOc') : ''].filter(Boolean).join(' · ');
+      return `<div class="twl-fm twl-fm-${m.la.toLowerCase()}${sel ? ' twl-fm-sel' : ''}" data-id="${m.id}">`
+        + `<button type="button" class="twl-fm-chk" data-act="fac-sel" data-id="${m.id}"${IS_TOUCH ? '' : ` title="${esc(t('facSelTip'))}"`}>${sel ? '✓' : ''}</button>`
+        + `<div class="twl-fm-who"><div class="twl-fm-l1"><i class="twl-fm-dot"></i><a href="/profiles.php?XID=${m.id}">${esc(m.name)}</a> <span class="twl-id">[${m.id}]</span></div>`
+        + `<div class="twl-fm-meta">${esc(meta)}</div></div>`
+        + '<div class="twl-fm-r"><span class="twl-fm-st"></span><span class="twl-fm-seen"></span></div></div>';
+    }).join(''));
+    // Countdowns and "x ago" change every second: only the texts, so taps aren't lost to a rebuild
+    for (const m of rows) {
+      const row = list.querySelector(`.twl-fm[data-id="${m.id}"]`);
+      if (!row) continue;
+      const st = row.querySelector('.twl-fm-st');
+      const stLabel = statusLabel(m.st, now);
+      if (st.textContent !== stLabel) st.textContent = stLabel;
+      const cat = m.cats[1];
+      if (st.dataset.c !== cat) st.dataset.c = cat;
+      const seen = row.querySelector('.twl-fm-seen');
+      const seenTxt = facSeen(m, now);
+      if (seen.textContent !== seenTxt) seen.textContent = seenTxt;
+    }
+  }
+
+  function renderFacTile() {
+    if (!facReady) return;
+    const d = getFacData();
+    const now = Math.floor(Date.now() / 1000);
+    let l1 = t('facTileLoad');
+    let l2 = '';
+    if (!getKey()) l1 = t('menuNoKey');
+    else if (d && d.none) l1 = t('facTileNone');
+    else if (d) {
+      const cats = d.members.map((m) => facCats(m, now));
+      const n = (c) => cats.filter((x) => x.includes(c)).length;
+      l1 = t('facTile', d.members.length, n('online'));
+      l2 = [n('hosp') ? `🏥 ${n('hosp')}` : '', n('travel') ? `✈ ${n('travel')}` : '', n('jail') ? `⛓ ${n('jail')}` : '']
+        .filter(Boolean).join(' · ');
+    }
+    const s1 = $('.twl-m-fac');
+    const s2 = $('.twl-m-fac2');
+    if (s1.textContent !== l1) s1.textContent = l1;
+    if (s2.textContent !== l2) s2.textContent = l2;
+    s1.classList.toggle('twl-ff-err', !getKey());
+  }
+
+  function facToggleSel(id) {
+    if (fac.sel.has(id)) fac.sel.delete(id);
+    else fac.sel.add(id);
+    renderFaction();
+  }
+  function facSelectAll() {
+    const rows = facVisibleMembers(Math.floor(Date.now() / 1000));
+    if (rows.length && !rows.every((m) => fac.sel.has(m.id))) for (const m of rows) fac.sel.add(m.id);
+    else fac.sel.clear();
+    renderFaction();
+  }
+  // Copies the selected members, or – with nothing selected – everyone the list shows, in list order
+  function facCopy() {
+    const now = Math.floor(Date.now() / 1000);
+    const d = getFacData();
+    if (!d) return;
+    const members = fac.sel.size ? facSorted(d.members, now).filter((m) => fac.sel.has(m.id)) : facVisibleMembers(now);
+    if (!members.length) return;
+    const fmt = getFacFmt();
+    const text = fmt === 'comma' ? members.map((m) => m.name).join(', ')
+      : fmt === 'ids' ? members.map((m) => `${m.name} [${m.id}]`).join('\n')
+        : members.map((m) => m.name).join('\n');
+    const show = (msg) => {
+      fac.msg = msg;
+      renderFaction();
+      clearTimeout(fac.msgTimer);
+      fac.msgTimer = setTimeout(() => { fac.msg = null; renderFaction(); }, 2500);
+    };
+    copyText(text).then(() => show({ text: t('facCopied', members.length) }), () => show({ text: t('facCopyFail'), err: true }));
+  }
+
+  $('.twl-fac-search').addEventListener('input', (ev) => { fac.q = ev.target.value; renderFaction(); });
+  $('.twl-fac-sort').addEventListener('change', (ev) => { GM_setValue('facSort', ev.target.value); renderFaction(); });
+  $('.twl-fac-fmt').addEventListener('change', (ev) => { GM_setValue('facFmt', ev.target.value); renderFaction(); });
+  for (const k of ['facData', 'facError', 'facAt']) {
+    GM_addValueChangeListener(k, (_k, _o, _n, remote) => { if (remote) { renderFaction(); renderMenu(); } });
+  }
+  facReady = true;
+
   trainReady = true;
   applyTab();
 
@@ -6737,6 +7149,7 @@
   refreshAll(false);
   if (getTab() === 'honors') refreshHonors(false);
   if (getTab() === 'medals') refreshMedals(false);
+  if (getTab() === 'faction') refreshMyFaction(false);
   refreshTraining(false); // only when the auto sync is due
   scheduleNyan();
   updateChain();
@@ -6752,6 +7165,7 @@
     if (tick % 15 === 0 && medalsVisible()) { refreshMedals(false); renderMedals(); }
     if (tick % 30 === 0) refreshTraining(false); // auto sync, whatever page is open
     if (tick % 15 === 0 && trainVisible()) renderTraining(); // keep "x min ago" current
+    if (facVisible()) { if (tick % 5 === 0) refreshMyFaction(false); renderFaction(); } // countdowns every second
     if (tick % 60 === 0) logFlush(); // API logging: write the counters about once a minute
     else if (tick % 10 === 0 && !$('.twl-alog').hidden && !panel.classList.contains('twl-collapsed')) logFlush();
     if (tick % 10 === 0) renderApiLog();
