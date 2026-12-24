@@ -4,7 +4,7 @@
 
 **Keep an eye on your ranked war targets: who is online, who is in hospital, how strong they are and how much time the chain has left – all in one small panel right inside Torn. On the PC and on your iPhone.**
 
-[![Version](https://img.shields.io/badge/version-2.44.0-ff7518?style=for-the-badge)](https://raw.githubusercontent.com/Provadis/prvds-torn-tool/main/torn-war-watchlist.user.js)
+[![Version](https://img.shields.io/badge/version-2.45.0-ff7518?style=for-the-badge)](https://raw.githubusercontent.com/Provadis/prvds-torn-tool/main/torn-war-watchlist.user.js)
 [![Tampermonkey](https://img.shields.io/badge/Tampermonkey-Userscript-00485B?style=for-the-badge&logo=tampermonkey&logoColor=white)](https://www.tampermonkey.net/)
 [![Language](https://img.shields.io/badge/UI-EN%20%7C%20DE-1b1b1f?style=for-the-badge)](#-features)
 [![License](https://img.shields.io/badge/license-MIT-2ea44f?style=for-the-badge)](LICENSE)
@@ -284,7 +284,7 @@ Everything is saved and shared across all Torn tabs.
 <details>
 <summary><b>⚙ Settings & language</b></summary>
 
-The panel has a **start menu** with big tiles: 🎃 Watchlist, 🎖 Honors, 🏅 Medals, 💪 Training, 🔍 Target Finder, 📈 API Logging, 📄 Copy HTML and ⚙ Settings. Under ⚙ → **Menu tiles** you can switch off Watchlist, Honors, Medals, Training and Target Finder: the tile disappears and makes no more requests (with the watchlist off, also no ➕ buttons on the war page), but the stored data stays and is back right away when you switch it on again. API Logging, Copy HTML and Settings always stay at the end. **📄 Copy HTML** puts the current page's HTML into the clipboard (without scripts, styles and the panel), so you can share it when asking for a new feature. Each tile shows its key number, e.g. players and how many are okay, or honors earned. **‹ Menu** in the header leads back from every page. Chain timer and today's hits stay on top of every page. Under *Start page* you choose whether the panel opens on the **last opened page** (default) or on the **menu**. The tiles keep their size: a wider panel fits more per row.
+The panel has a **start menu** with big tiles: 🎃 Watchlist, 🎖 Honors, 🏅 Medals, 💪 Training, 🛡 My Faction, 🔍 Target Finder, 📈 API Logging, 📄 Copy HTML and ⚙ Settings. Under ⚙ → **Menu tiles** you can switch off Watchlist, Honors, Medals, Training, My Faction and Target Finder: the tile disappears and makes no more requests (with the watchlist off, also no ➕ buttons on the war page), but the stored data stays and is back right away when you switch it on again. API Logging, Copy HTML and Settings always stay at the end. **📄 Copy HTML** puts the current page's HTML into the clipboard (without scripts, styles and the panel), so you can share it when asking for a new feature. Each tile shows its key number, e.g. players and how many are okay, or honors earned. **‹ Menu** in the header leads back from every page. Chain timer and today's hits stay on top of every page. Under *Start page* you choose whether the panel opens on the **last opened page** (default) or on the **menu**. The tiles keep their size: a wider panel fits more per row.
 
 **UI scale** (settings): a slider from 80 % to 150 % makes text, buttons and tiles bigger or smaller together. 100 % is the original size, **Default** (or a double-click on the slider) goes back to it. It's for the PC only: on iPhone/iPad the size is fixed and the menu always shows 3 tiles per row. A size you dragged the panel to stays as it is; only tiles and text scale.
 
@@ -317,6 +317,18 @@ Its own page in the start menu (PC and iPhone) shows which **medals** you're sti
 It uses the same Torn API key (at least *Limited* access) and makes up to 4 requests every 5 minutes, **only while the page is open**. Personal stats are shared with the honor tracker, so they're not loaded twice.
 
 > Guide data, difficulty tiers and progress mapping are adapted from [Torn City – Merit Tracker](https://greasyfork.org/scripts/579300) by Solenya (MIT License).
+
+</details>
+
+<details>
+<summary><b>🛡 My Faction</b></summary>
+
+Its own page in the start menu (PC and iPhone) lists the members of **your own faction**:
+- **Header** with name, tag, members / capacity, respect and rank.
+- **Filter chips** with counts: online, idle, offline, okay, hospital, traveling, jail. A search box finds names, positions or an ID; sort by last action, name, level, position or days in faction.
+- **Each member** shows a dot for online / idle / offline, position, level, days in faction, *in OC*, the status (hospital and jail with a countdown) and the last action. A tap on the name opens the profile.
+- **📋 Copy** puts the names into the clipboard: everyone the list shows right now (so filter first, e.g. *Online* or *Hospital*), or only the members you ticked (✓). Formats: one per line, comma list, or `Name [ID]` per line. *Select all* ticks everyone shown.
+- **1 call** (`v2/faction?selections=basic,members`) when you open the page and the data is older than a minute, then once a minute while it's open, plus 1 per 🔄 Sync. Nothing while the page is closed; the menu tile shows the last numbers from the cache.
 
 </details>
 
@@ -386,6 +398,7 @@ Torn allows **100 requests per minute per account**, for all keys combined. Per 
 - **1 call** for today's hits (if enabled)
 - Honor tracker: **3 calls every 5 minutes**, only while its page is open
 - Medal tracker: **up to 4 calls every 5 minutes**, only while its page is open; for networth medals once up to 27 more (one per past day), then at most 1 a day
+- My Faction: **1 call per minute**, only while its page is open
 - Training tracker: **1 call per auto sync** (default once an hour), plus 1 per 🔄 Sync; when the stats changed, 1 more (plus 1 per further day with a change) to find the day
 
 The current rate is shown **bottom right in the panel** (e.g. „≈ 4 requests/min“) and turns orange above 60/min. The **📈 API Logging** page shows what was really sent: averages, the busiest minute and a breakdown by feature over up to 90 days.
@@ -449,6 +462,7 @@ How this script uses your Torn API key, following [Torn's API ToS guidelines](ht
 | `user/{id}?selections=profile` | Name, status, last action and faction of watched players / the profile you're viewing | ✓ / Public |
 | `user/?selections=basic` | Your own player ID (once per key) | ✓ / Public |
 | v2 `faction/{id}/basic`, `faction/{id}/members` | Watched factions and their members | ✓ / Public |
+| v2 `faction?selections=basic,members` | My Faction page: your own faction and its members, only while the page is open | ✓ / Public |
 | v2 `faction/chain` | Chain timer on iPhone/iPad (every 6 s while a chain runs, otherwise only on page load) | ✓ / Public |
 | v2 `user/attacks` | Today's hits | ✓ / Limited |
 | v2 `torn/honors`, `user/honors`, `user/personalstats` | Honors page, only while it's open | ✓ / Limited |
@@ -527,6 +541,7 @@ The script restores its browser backup automatically. If something is still miss
 
 | Version | What's new |
 |---|---|
+| **2.45.0** | New **🛡 My Faction** page in the start menu: your own faction's members with online / idle / offline, status and countdowns, last action, position, level and days in faction. Filter chips, search and sorting; **📋 Copy** puts the names of everyone shown – or only the ticked ones – into the clipboard (one per line, comma list or `Name [ID]`). 1 call per minute, only while the page is open; can be switched off under ⚙ → Menu tiles. No new key access |
 | **2.44.0** | iPhone/iPad: ➕ (watchlist) and copy are now two extra buttons in **Torn's mini profile**, which opens on a long press on a name. Replaces the long press menu from 2.43.0, which opened together with the mini profile |
 | **2.43.0** | iPhone/iPad, ranked war: ➕ / copy moved into a **long press menu** on an enemy's row (watchlist, copy, attack, profile); the faction badge is back. Rows of a list with the *Est* column now always start on their own line, also after switching between the two factions |
 | **2.42.3** | Ranked war: Torn's *Total* row stays at the bottom when sorting by *Est* (it ended up on top and pushed the first row out of line) |
@@ -618,11 +633,12 @@ The script restores its browser backup automatically. If something is still miss
 - **Chain-Timer:** große Anzeige mit rotem Alarm (optional mit Bomben-Sound) unter 1:30.
 - **Zähler für die heutigen Hits.**
 - **Notizen und Halloween-Watchlist:** zu jedem Spieler auf der Watchlist eine kurze Notiz (📝), dazu eine eigene 🎃 Halloween-Watchlist zum Umschalten über dem ID-Feld. Auf dem Profil: Spieler auf die Watchlist, Spieler + Halloween-Watchlist oder seine Faction.
-- **Startmenü mit Kacheln:** Watchlist, Honors, Medals, Training, Target Finder, HTML kopieren (HTML der aktuellen Seite in die Zwischenablage) und Einstellungen auf einen Blick, „‹ Menü“ führt zurück. Am PC stellst du die Größe der ganzen Oberfläche in den Einstellungen ein (80–150 %), auf dem iPhone sind es immer 3 Kacheln pro Reihe. Watchlist, Honors, Medals, Training und Target Finder lassen sich unter Einstellungen → Menü-Kacheln ausschalten (keine Abfragen mehr, Daten bleiben erhalten).
+- **Startmenü mit Kacheln:** Watchlist, Honors, Medals, Training, My Faction, Target Finder, HTML kopieren (HTML der aktuellen Seite in die Zwischenablage) und Einstellungen auf einen Blick, „‹ Menü“ führt zurück. Am PC stellst du die Größe der ganzen Oberfläche in den Einstellungen ein (80–150 %), auf dem iPhone sind es immer 3 Kacheln pro Reihe. Watchlist, Honors, Medals, Training, My Faction und Target Finder lassen sich unter Einstellungen → Menü-Kacheln ausschalten (keine Abfragen mehr, Daten bleiben erhalten).
 - **Honor-Tracker:** fehlende Honors nach Schwierigkeit, mit Anleitung (englisch), Kategorien und Fortschritt.
 - **Medal-Tracker:** fehlende Medals nach Typ, mit Fortschritt (Level, Rang, Angriffe, Crimes, Tage in der Faction …). Wer schon einen eigenen Key hat, erstellt ihn einmal neu (✨ Eigenen Key erstellen), damit er `medals` lesen darf.
 - **Target Finder:** Kachel im Startmenü, ein Tipp öffnet ein passendes Ziel (Attack-Seite oder Profil). Quelle FFScouter oder deine Watchlist, Filter für Fair Fight, Level, inaktiv und factionless in einem eigenen Abschnitt der Einstellungen.
 - **API Logging:** zeigt, wie viele Abfragen das Script wirklich macht: Ø pro Minute, die Spitzen-Minute im Vergleich zu Torns Limit (100/min), Fehler, Graph und Aufteilung nach Funktion, für 1 h bis 90 Tage. Gespeichert werden nur Zähler (max. ca. 15 KB), abschaltbar und zurücksetzbar.
+- **My Faction:** alle Mitglieder deiner eigenen Faction mit Online-Status, Status/Countdown, letzter Aktion, Position, Level und Tagen in der Faction. Filter, Suche, Sortierung – und **📋 Kopieren** der Namen (alle gezeigten oder nur die angehakten; pro Zeile, mit Komma oder `Name [ID]`). 1 Abfrage pro Minute, nur solange die Seite offen ist.
 - **Training-Tracker:** deine Battle Stats mit Zuwachs, Graph über die Zeit, Auto-Sync (30 min bis 6 h oder aus) und Verlauf pro Tag. Dafür braucht der Key `battlestats` – einmal neu erstellen.
 
 Ganze Factions kosten nur einen API-Call pro Update. Die Oberfläche gibt es auf **Englisch und Deutsch**: ⚙ → Sprache.
