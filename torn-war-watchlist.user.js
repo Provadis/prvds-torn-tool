@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn War Watchlist
 // @namespace    torn-war-watchlist
-// @version      2.45.1
+// @version      2.45.2
 // @description  Ranked war watchlist for Torn: players and whole factions, hospital countdown, last-action colors, FF Scouter, chain timer
 // @author       Provadis
 // @homepageURL  https://github.com/Provadis/prvds-torn-tool
@@ -5061,29 +5061,10 @@
     copyText(html).then(() => show(t('htmlCopied', Math.max(1, Math.round(html.length / 1024)))), () => show(t('htmlFailed')));
   }
 
-  // Copies "Name [ID] – profile URL". The HTML version shows the URL as text too: many paste
-  // targets (chats, Torn's own fields) take the HTML but drop the link, which left only "Name [ID]".
-  async function copyPlayer(name, id) {
-    const url = `https://www.torn.com/profiles.php?XID=${id}`;
-    const label = `${name} [${id}]`;
-    const text = `${label} – ${url}`;
-    const html = `<a href="${url}">${esc(label)}</a> – <a href="${url}">${url}</a>`;
-    if (navigator.clipboard && window.ClipboardItem) {
-      await navigator.clipboard.write([new ClipboardItem({
-        'text/html': new Blob([html], { type: 'text/html' }),
-        'text/plain': new Blob([text], { type: 'text/plain' }),
-      })]);
-      return;
-    }
-    // Fallback for browsers without ClipboardItem: plain text only
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.cssText = 'position:fixed;left:-9999px;top:0';
-    document.body.appendChild(ta);
-    ta.select();
-    const ok = document.execCommand('copy');
-    ta.remove();
-    if (!ok) throw new Error('copy failed');
+  // Copies "Name [ID] – profile URL" as plain text only. A rich-text (HTML) version made many
+  // paste targets show only the linked "Name [ID]" and hide or drop the URL.
+  function copyPlayer(name, id) {
+    return copyText(`${name} [${id}] – https://www.torn.com/profiles.php?XID=${id}`);
   }
 
   // Capture phase, so Torn's own row handlers don't see the click
