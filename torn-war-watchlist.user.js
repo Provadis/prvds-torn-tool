@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn War Watchlist
 // @namespace    torn-war-watchlist
-// @version      2.45.0
+// @version      2.45.1
 // @description  Ranked war watchlist for Torn: players and whole factions, hospital countdown, last-action colors, FF Scouter, chain timer
 // @author       Provadis
 // @homepageURL  https://github.com/Provadis/prvds-torn-tool
@@ -4962,9 +4962,13 @@
     if (!link) return null;
     const id = parseInt(new URL(link.getAttribute('href'), location.origin).searchParams.get('XID'), 10);
     if (!id) return null;
+    // Honor bar text, then the link's label or text (honor bars off / other markup), the ID only as a last resort
     const nameEl = li.querySelector('.honor-text:not(.honor-text-svg)');
+    const clean = (s) => (s || '').replace(/^View profile of\s*/i, '').replace(/\s*\[\d+\]\s*$/, '').trim();
     const name = (nameEl && nameEl.textContent.trim())
-      || (link.getAttribute('aria-label') || '').replace(/^View profile of\s*/i, '').trim()
+      || clean(link.getAttribute('aria-label'))
+      || clean(link.getAttribute('title'))
+      || clean(link.textContent)
       || String(id);
     return { id, name };
   }
@@ -5057,12 +5061,13 @@
     copyText(html).then(() => show(t('htmlCopied', Math.max(1, Math.round(html.length / 1024)))), () => show(t('htmlFailed')));
   }
 
-  // Copies "Name [ID]" as a link to the profile (HTML) plus a plain text version for chats
+  // Copies "Name [ID] – profile URL". The HTML version shows the URL as text too: many paste
+  // targets (chats, Torn's own fields) take the HTML but drop the link, which left only "Name [ID]".
   async function copyPlayer(name, id) {
     const url = `https://www.torn.com/profiles.php?XID=${id}`;
     const label = `${name} [${id}]`;
     const text = `${label} – ${url}`;
-    const html = `<a href="${url}">${esc(label)}</a>`;
+    const html = `<a href="${url}">${esc(label)}</a> – <a href="${url}">${url}</a>`;
     if (navigator.clipboard && window.ClipboardItem) {
       await navigator.clipboard.write([new ClipboardItem({
         'text/html': new Blob([html], { type: 'text/html' }),
