@@ -4,7 +4,7 @@
 
 **Keep an eye on your ranked war targets: who is online, who is in hospital, how strong they are and how much time the chain has left – all in one small panel right inside Torn. On the PC and on your iPhone.**
 
-[![Version](https://img.shields.io/badge/version-2.46.0-ff7518?style=for-the-badge)](https://raw.githubusercontent.com/Provadis/prvds-torn-tool/main/torn-war-watchlist.user.js)
+[![Version](https://img.shields.io/badge/version-2.47.0-ff7518?style=for-the-badge)](https://raw.githubusercontent.com/Provadis/prvds-torn-tool/main/torn-war-watchlist.user.js)
 [![Tampermonkey](https://img.shields.io/badge/Tampermonkey-Userscript-00485B?style=for-the-badge&logo=tampermonkey&logoColor=white)](https://www.tampermonkey.net/)
 [![Language](https://img.shields.io/badge/UI-EN%20%7C%20DE-1b1b1f?style=for-the-badge)](#-features)
 [![License](https://img.shields.io/badge/license-MIT-2ea44f?style=for-the-badge)](LICENSE)
@@ -541,6 +541,7 @@ The script restores its browser backup automatically. If something is still miss
 
 | Version | What's new |
 |---|---|
+| **2.47.0** | Touch only: Torn's home page gets a **Total Battle Stats** block right below *Battle Stats*. It lists each stat with its buff/debuff already applied (value × (1 + modifier %)) and the total, read only from the page itself – no API call |
 | **2.46.0** | Honors tab shows a credit line below the list: guide data adapted from *Torn City – Merit Tracker* by Solenya [4053619] (MIT), with links to the original script and the author's profile |
 | **2.45.2** | Copy now puts only plain text into the clipboard: `Name [ID] – https://www.torn.com/profiles.php?XID=…`. Apps that preferred the rich-text version still showed only `Name [ID]` |
 | **2.45.1** | Copy (ranked war ➕/copy, tile menu, mini profile): the profile link is now also visible text in the rich-text version, so apps that drop links no longer paste only `Name [ID]`. The war rows also find the name when Torn shows no honor bar text |
