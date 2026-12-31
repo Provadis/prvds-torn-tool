@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn War Watchlist
 // @namespace    torn-war-watchlist
-// @version      2.47.0
+// @version      2.48.0
 // @description  Ranked war watchlist for Torn: players and whole factions, hospital countdown, last-action colors, FF Scouter, chain timer
 // @author       Provadis
 // @homepageURL  https://github.com/Provadis/prvds-torn-tool
@@ -5237,23 +5237,53 @@
     src.classList.remove('bottom-round');
   }
 
+  // Travel page: after Torn's "Remaining Flight Time - 01:57:28" add the landing time as a clock
+  // time on this device ("· lands 16:21"). Read only from the page; no API call.
+  function flightSecs(txt) { // "01:57:28" / "57:28" → seconds
+    const p = String(txt || '').trim().split(':').map((x) => parseInt(x, 10));
+    if (!p.length || p.length > 3 || p.some((x) => !Number.isFinite(x))) return NaN;
+    return p.reduce((a, x) => a * 60 + x, 0);
+  }
+  function decorateFlight() {
+    const time = document.querySelector('[class*="flightProgressSection"] time');
+    const old = document.querySelector('.twl-land');
+    if (!time) { if (old) old.remove(); return; }
+    const secs = flightSecs(time.textContent);
+    if (!Number.isFinite(secs)) { if (old) old.remove(); return; }
+    const land = new Date(Date.now() + secs * 1000);
+    const de = getLang() === 'de';
+    const hm = land.toLocaleTimeString(de ? 'de-DE' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
+    const day = Math.round((new Date(land).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5);
+    const when = day === 1 ? (de ? ' (morgen)' : ' (tomorrow)') : '';
+    const txt = ` · ${de ? 'Landung' : 'lands'} ${hm}${when}`;
+    let el = old;
+    if (!el || el.previousSibling !== time) {
+      if (el) el.remove();
+      el = document.createElement('span');
+      el.className = 'twl-land';
+      time.after(el);
+    }
+    if (el.textContent !== txt) el.textContent = txt;
+  }
+
   let warTimer = null;
   // Only changes from Torn's page matter here – the panel and the header badge change every
   // second (timer, rows); reacting to them would re-measure the header constantly (iOS jank).
   const ownNode = (n) => panel.contains(n) || headerBtn.contains(n) || headerTimer.contains(n)
     || (n.id && n.id.startsWith('twl-'))
-    || (n.nodeType === 1 && !!n.closest('.twl-ffline, .twl-ffarrow, .twl-est, .twl-est-h, .twl-mpbtn, .twl-tbs'));
+    || (n.nodeType === 1 && !!n.closest('.twl-ffline, .twl-ffarrow, .twl-est, .twl-est-h, .twl-mpbtn, .twl-tbs, .twl-land'));
   new MutationObserver((muts) => {
     // own FF line / arrows being added or removed (target is Torn's element) don't count either
-    const ownFf = (m) => [...m.addedNodes, ...m.removedNodes].every((x) => x.nodeType === 1 && x.matches('.twl-ffline, .twl-ffarrow, .twl-est, .twl-est-h, .twl-mpbtn, .twl-tbs'))
+    const ownFf = (m) => [...m.addedNodes, ...m.removedNodes].every((x) => x.nodeType === 1 && x.matches('.twl-ffline, .twl-ffarrow, .twl-est, .twl-est-h, .twl-mpbtn, .twl-tbs, .twl-land'))
       && m.addedNodes.length + m.removedNodes.length > 0;
     if (muts.every((m) => ownNode(m.target) || ownFf(m))) return;
     if (warTimer) return;
-    warTimer = setTimeout(() => { warTimer = null; decorateWarRows(); decorateHonorBars(); decorateMiniProfile(); decorateTotalStats(); syncHeaderMode(); }, 200);
+    warTimer = setTimeout(() => { warTimer = null; decorateWarRows(); decorateHonorBars(); decorateMiniProfile(); decorateTotalStats(); decorateFlight(); syncHeaderMode(); }, 200);
   }).observe(document.body, { childList: true, subtree: true });
   decorateWarRows();
   decorateHonorBars();
   decorateTotalStats();
+  decorateFlight();
 
   // Apply changes from other tabs
   GM_addValueChangeListener('nyan', (_k, _o, _n, remote) => { if (remote) applyNyan(); });
