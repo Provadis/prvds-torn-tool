@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn War Watchlist
 // @namespace    torn-war-watchlist
-// @version      2.46.0
+// @version      2.47.0
 // @description  Ranked war watchlist for Torn: players and whole factions, hospital countdown, last-action colors, FF Scouter, chain timer
 // @author       Provadis
 // @homepageURL  https://github.com/Provadis/prvds-torn-tool
@@ -5181,22 +5181,79 @@
     }, true);
   }
 
+  // Home page, touch only: a "Total Battle Stats" block right below Torn's Battle Stats list.
+  // Each stat with its buff/debuff applied (base × (1 + mod%)), read only from the page itself.
+  const TBS_NAMES = ['Strength', 'Defense', 'Speed', 'Dexterity'];
+  function tbsNum(txt) { return parseInt(String(txt || '').replace(/[^\d]/g, ''), 10); }
+  function tbsMod(txt) { // "−20%", "+5%", "-2.5%" → -20 / 5 / -2.5
+    const m = String(txt || '').replace(/[−–]/g, '-').match(/([+-]?\d+(?:\.\d+)?)\s*%/);
+    return m ? parseFloat(m[1]) : 0;
+  }
+  function decorateTotalStats() {
+    const old = document.getElementById('twl-tbs');
+    const src = IS_TOUCH ? document.querySelector('.cont-gray.battle:not(.twl-tbs-list)') : null;
+    const drop = () => {
+      if (!old) return;
+      if (old.previousElementSibling) old.previousElementSibling.classList.add('bottom-round');
+      old.remove();
+    };
+    if (!src) { drop(); return; }
+    const rows = [];
+    for (const li of src.querySelectorAll('li')) {
+      const label = li.querySelector('.label');
+      const name = label && label.textContent.trim();
+      if (!TBS_NAMES.includes(name)) continue;
+      const desc = li.querySelector('.desc');
+      const base = tbsNum(desc && desc.textContent);
+      if (!Number.isFinite(base)) continue;
+      const modEl = li.querySelector('.mod-value') || li.querySelector('.mod');
+      const mod = tbsMod(modEl && modEl.textContent);
+      const col = (desc.getAttribute('style') || '').match(/var\(--[\w-]+\)/); // Torn's tier color
+      rows.push({ name, mod, eff: Math.round(base * (1 + mod / 100)), color: col ? col[0] : '' });
+    }
+    if (rows.length !== 4) { drop(); return; }
+    const k = rows.map((r) => `${r.eff}|${r.mod}`).join(',');
+    let box = old;
+    if (box && box.dataset.k === k && box.previousElementSibling === src) return; // nothing changed
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'twl-tbs';
+      box.className = 'twl-tbs';
+      box.addEventListener('click', (ev) => ev.stopPropagation()); // keep Torn's accordion from toggling
+    }
+    if (box.previousElementSibling !== src) src.after(box);
+    box.dataset.k = k;
+    const fmt = (n) => n.toLocaleString('en-US');
+    const pct = (m) => `${m > 0 ? '+' : m < 0 ? '−' : ''}${Math.abs(m)}%`;
+    const total = rows.reduce((a, r) => a + r.eff, 0);
+    box.innerHTML = '<div class="title main-title title-black active"><h5 class="box-title">Total Battle Stats</h5></div>'
+      + '<div class="cont-gray battle bottom-round twl-tbs-list"><ul class="info-cont-wrap">'
+      + rows.map((r) => `<li aria-label="${r.name}: ${fmt(r.eff)}"><span class="divider"><span class="label">${r.name}</span></span>`
+        + `<span class="desc"${r.color ? ` style="color: ${r.color}"` : ''}>${fmt(r.eff)}</span>`
+        + (r.mod ? `<span class="mod ${r.mod < 0 ? 't-red' : 't-green'}"><span class="mod-value">${pct(r.mod)}</span></span>` : '')
+        + '</li>').join('')
+      + `<li class="last" aria-label="Total: ${fmt(total)}"><span class="divider"><span>Total</span></span><span class="desc">${fmt(total)}</span></li>`
+      + '</ul></div>';
+    src.classList.remove('bottom-round');
+  }
+
   let warTimer = null;
   // Only changes from Torn's page matter here – the panel and the header badge change every
   // second (timer, rows); reacting to them would re-measure the header constantly (iOS jank).
   const ownNode = (n) => panel.contains(n) || headerBtn.contains(n) || headerTimer.contains(n)
     || (n.id && n.id.startsWith('twl-'))
-    || (n.nodeType === 1 && !!n.closest('.twl-ffline, .twl-ffarrow, .twl-est, .twl-est-h, .twl-mpbtn'));
+    || (n.nodeType === 1 && !!n.closest('.twl-ffline, .twl-ffarrow, .twl-est, .twl-est-h, .twl-mpbtn, .twl-tbs'));
   new MutationObserver((muts) => {
     // own FF line / arrows being added or removed (target is Torn's element) don't count either
-    const ownFf = (m) => [...m.addedNodes, ...m.removedNodes].every((x) => x.nodeType === 1 && x.matches('.twl-ffline, .twl-ffarrow, .twl-est, .twl-est-h, .twl-mpbtn'))
+    const ownFf = (m) => [...m.addedNodes, ...m.removedNodes].every((x) => x.nodeType === 1 && x.matches('.twl-ffline, .twl-ffarrow, .twl-est, .twl-est-h, .twl-mpbtn, .twl-tbs'))
       && m.addedNodes.length + m.removedNodes.length > 0;
     if (muts.every((m) => ownNode(m.target) || ownFf(m))) return;
     if (warTimer) return;
-    warTimer = setTimeout(() => { warTimer = null; decorateWarRows(); decorateHonorBars(); decorateMiniProfile(); syncHeaderMode(); }, 200);
+    warTimer = setTimeout(() => { warTimer = null; decorateWarRows(); decorateHonorBars(); decorateMiniProfile(); decorateTotalStats(); syncHeaderMode(); }, 200);
   }).observe(document.body, { childList: true, subtree: true });
   decorateWarRows();
   decorateHonorBars();
+  decorateTotalStats();
 
   // Apply changes from other tabs
   GM_addValueChangeListener('nyan', (_k, _o, _n, remote) => { if (remote) applyNyan(); });
