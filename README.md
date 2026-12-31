@@ -4,7 +4,7 @@
 
 **Keep an eye on your ranked war targets: who is online, who is in hospital, how strong they are and how much time the chain has left – all in one small panel right inside Torn. On the PC and on your iPhone.**
 
-[![Version](https://img.shields.io/badge/version-2.45.2-ff7518?style=for-the-badge)](https://raw.githubusercontent.com/Provadis/prvds-torn-tool/main/torn-war-watchlist.user.js)
+[![Version](https://img.shields.io/badge/version-2.46.0-ff7518?style=for-the-badge)](https://raw.githubusercontent.com/Provadis/prvds-torn-tool/main/torn-war-watchlist.user.js)
 [![Tampermonkey](https://img.shields.io/badge/Tampermonkey-Userscript-00485B?style=for-the-badge&logo=tampermonkey&logoColor=white)](https://www.tampermonkey.net/)
 [![Language](https://img.shields.io/badge/UI-EN%20%7C%20DE-1b1b1f?style=for-the-badge)](#-features)
 [![License](https://img.shields.io/badge/license-MIT-2ea44f?style=for-the-badge)](LICENSE)
@@ -316,7 +316,7 @@ Its own page in the start menu (PC and iPhone) shows which **medals** you're sti
 
 It uses the same Torn API key (at least *Limited* access) and makes up to 4 requests every 5 minutes, **only while the page is open**. Personal stats are shared with the honor tracker, so they're not loaded twice.
 
-> Guide data, difficulty tiers and progress mapping are adapted from [Torn City – Merit Tracker](https://greasyfork.org/scripts/579300) by Solenya (MIT License).
+> Guide data, difficulty tiers and progress mapping are adapted from [Torn City – Merit Tracker](https://greasyfork.org/scripts/579300) by [Solenya [4053619]](https://www.torn.com/profiles.php?XID=4053619) (MIT License). The Honors tab shows the same credit below the list.
 
 </details>
 
@@ -541,6 +541,7 @@ The script restores its browser backup automatically. If something is still miss
 
 | Version | What's new |
 |---|---|
+| **2.46.0** | Honors tab shows a credit line below the list: guide data adapted from *Torn City – Merit Tracker* by Solenya [4053619] (MIT), with links to the original script and the author's profile |
 | **2.45.2** | Copy now puts only plain text into the clipboard: `Name [ID] – https://www.torn.com/profiles.php?XID=…`. Apps that preferred the rich-text version still showed only `Name [ID]` |
 | **2.45.1** | Copy (ranked war ➕/copy, tile menu, mini profile): the profile link is now also visible text in the rich-text version, so apps that drop links no longer paste only `Name [ID]`. The war rows also find the name when Torn shows no honor bar text |
 | **2.45.0** | New **🛡 My Faction** page in the start menu: your own faction's members with online / idle / offline, status and countdowns, last action, position, level and days in faction. Filter chips, search and sorting; **📋 Copy** puts the names of everyone shown – or only the ticked ones – into the clipboard (one per line, comma list or `Name [ID]`). 1 call per minute, only while the page is open; can be switched off under ⚙ → Menu tiles. No new key access |

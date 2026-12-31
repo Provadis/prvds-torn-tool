@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn War Watchlist
 // @namespace    torn-war-watchlist
-// @version      2.45.2
+// @version      2.46.0
 // @description  Ranked war watchlist for Torn: players and whole factions, hospital countdown, last-action colors, FF Scouter, chain timer
 // @author       Provadis
 // @homepageURL  https://github.com/Provadis/prvds-torn-tool
@@ -339,6 +339,8 @@
       honHideHidden: 'Ausgeblendete verstecken',
       honSync: '🔄 Sync',
       honSyncTitle: 'Echten Stand von Torn laden – eigene ✓-Markierungen werden dabei zurückgesetzt',
+      honCredit: 'Guide-Daten nach',
+      honCreditBy: 'von',
       honAgo: (a) => `vor ${a}`,
       honLoading: 'Lade Honors…',
       medLoading: 'Lade Medals…',
@@ -727,6 +729,8 @@
       honHideHidden: 'Hide hidden',
       honSync: '🔄 Sync',
       honSyncTitle: 'Load your real state from Torn – your own ✓ marks are reset',
+      honCredit: 'Guide data adapted from',
+      honCreditBy: 'by',
       honAgo: (a) => `${a} ago`,
       honLoading: 'Loading honors…',
       medLoading: 'Loading medals…',
@@ -2169,6 +2173,9 @@
     .twl-m-alspark rect { fill: #ff7518; }
     .twl-hc-note { margin-top: 4px; font-size: 10.5px; color: #8b8b95; }
     .twl-honors > .twl-seg { margin: 2px 0 6px; }
+    .twl-hon-credit { flex: none; margin-top: 6px; font-size: 10.5px; color: #8b8b95; text-align: center; }
+    #twl-panel .twl-hon-credit a { color: #b5b5bd; text-decoration: underline; }
+    #twl-panel.twl-touch .twl-hon-credit { font-size: 12px; padding: 4px 0; }
     .twl-hon-list { max-height: 60vh; overflow-y: auto; }
     #twl-panel.twl-sized .twl-hon-list { flex: 1; min-height: 0; max-height: none; }
     .twl-hon-pills { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
@@ -2454,6 +2461,10 @@
           <button type="button" data-act="hon-hidden"></button>
         </div>
         <div class="twl-hon-list"></div>
+        <div class="twl-hon-credit"><span data-i18n="honCredit"></span>
+          <a href="https://greasyfork.org/scripts/579300" target="_blank" rel="noopener">Torn City – Merit Tracker</a>
+          <span data-i18n="honCreditBy"></span>
+          <a href="https://www.torn.com/profiles.php?XID=4053619" target="_blank" rel="noopener">Solenya [4053619]</a> · MIT</div>
       </div>
       <div class="twl-medals" hidden>
         <div class="twl-hon-pills twl-chips twl-med-pills"></div>
